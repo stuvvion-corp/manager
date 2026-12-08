@@ -1,0 +1,118 @@
+import type { ColumnDef } from '@tanstack/react-table';
+import { RefreshCw } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ApprovalPicker } from '@/components/shared/pickers';
+import { Field, FormDialog } from '@/components/shared/form-dialog';
+import { NativeSelect } from '@/components/shared/native-select';
+import { OrgSelect } from '@/components/shared/org-select';
+import { PageHeader } from '@/components/shared/page-header';
+import { QueryState } from '@/components/shared/query-state';
+import { StatusBadge } from '@/components/shared/status-badge';
+import { Actions, Muted } from '@/components/table/cells';
+import { DataTable } from '@/components/table/datatable';
+import { LoadMore } from '@/components/table/load-more';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Textarea } from '@/components/ui/textarea';
+import { useApi, usePagedList } from '@/hooks/use-api';
+import { usePermissions } from '@/hooks/use-permissions';
+import { api } from '@/lib/api';
+import { dateTime, money } from '@/lib/format';
+import type { Payment, ReconcileResult, Refund } from '@/lib/types';
+
+type Dlg = { kind: 'refund'; p: Payment } | { kind: 'manual'; r: Refund } | null;
+
+function Refunds({ payment, canRefund, onRefund }: { payment: Payment; canRefund: boolean; onRefund: () => void }) {
+    const list = useApi<Refund[]>(`api/v1/platform/payments/${payment.id}/refunds`);
+    const [manual, setManual] = useState<Refund | null>(null);
+    const [ref, setRef] = useState('');
+    return (
+        <div className="space-y-3">
+            <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Reembolsos</h3>
+                {canRefund && payment.status === 'SUCCEEDED' && <Button size="sm" onClick={onRefund}>Reembolsar</Button>}</div>
+            <QueryState loading={list.loading} error={list.error} onRetry={list.reload}>
+                {(list.data ?? []).length === 0 ? <Muted>Sin reembolsos.</Muted> : (list.data ?? []).map((r) => (
+                    <div key={r.id} className="glass-inset space-y-1 p-3 text-sm">
+                        <div className="flex items-center justify-between"><span className="font-medium">{money(r.amountMinor, r.currency)}</span><StatusBadge value={r.status} /></div>
+                        <p className="text-muted-foreground">{r.reason}</p>
+                        {r.failureReason && <p className="text-xs text-destructive">{r.failureReason}</p>}
+                        <p className="text-xs text-muted-foreground">{r.requestedBy} · {dateTime(r.createdAt)}</p>
+                        {canRefund && r.status === 'MANUAL_REQUIRED' && <Button size="sm" variant="outline" onClick={() => { setRef(''); setManual(r); }}>Confirmar manualmente</Button>}
+                    </div>
+                ))}
+            </QueryState>
+            <FormDialog open={manual !== null} onOpenChange={(o) => !o && setManual(null)} title="Confirmar reembolso manual" submitLabel="Confirmar" canSubmit={ref.trim().length >= 3}
+                onSubmit={async () => { await api.post(`api/v1/platform/payments/refunds/${manual!.id}/confirm-manual`, { reference: ref }); await list.reload(); }}>
+                <Field label="Referencia (3–200 caracteres)"><Input value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
+            </FormDialog>
+        </div>
+    );
+}
+
+export default function Payments() {
+    const { canRefund, canWrite } = usePermissions();
+    const [f, setF] = useState({ organizationId: '', status: '', provider: '' });
+    const list = usePagedList<Payment>('api/v1/platform/payments', f);
+    const [sel, setSel] = useState<Payment | null>(null);
+    const [dlg, setDlg] = useState<Dlg>(null);
+    const [rf, setRf] = useState({ amount: '', reason: '', approvalId: '' });
+    const [recon, setRecon] = useState<ReconcileResult | null>(null);
+
+    const columns = useMemo<ColumnDef<Payment>[]>(() => [
+        { id: 'a', header: 'Pago', cell: ({ row }) => <div><div className="font-medium">{money(row.original.amountMinor, row.original.currency)}</div><div className="text-xs text-muted-foreground">{row.original.purpose} · {row.original.provider}</div></div> },
+        { id: 's', header: 'Estado', cell: ({ row }) => <StatusBadge value={row.original.status} /> },
+        { id: 'o', header: 'Cliente', cell: ({ row }) => <span className="font-mono text-xs">{row.original.organizationId.slice(0, 8)}</span>, meta: { className: 'hidden lg:table-cell' } },
+        { id: 'c', header: 'Creado', cell: ({ row }) => <Muted>{dateTime(row.original.createdAt)}</Muted>, meta: { className: 'hidden md:table-cell' } },
+        { id: 'x', header: '', cell: ({ row }) => <Actions><Button size="sm" variant="outline" onClick={() => setSel(row.original)}>Detalle</Button></Actions> },
+    ], []);
+
+    return (
+        <>
+            <PageHeader title="Pagos" description="Cobros de facturas e integraciones, reembolsos y conciliación con la pasarela."
+                actions={canWrite && <Button variant="outline" onClick={async () => setRecon(await api.post<ReconcileResult>('api/v1/platform/payments/reconcile'))}><RefreshCw />Conciliar</Button>} />
+            {recon && <Alert>Revisados {recon.checked} · liquidados {recon.settled} · vencidos {recon.expired} · reembolsos actualizados {recon.refundsUpdated} · no soportados {recon.unsupported}</Alert>}
+            <div className="flex flex-wrap gap-2">
+                <OrgSelect className="w-56" value={f.organizationId} onChange={(v) => setF({ ...f, organizationId: v })} allowAll />
+                <NativeSelect className="w-44" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} aria-label="Estado">
+                    <option value="">Todos los estados</option>{['PENDING', 'SUCCEEDED', 'EXPIRED', 'CANCELLED'].map((s) => <option key={s}>{s}</option>)}
+                </NativeSelect>
+                <NativeSelect className="w-44" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} aria-label="Pasarela">
+                    <option value="">Todas las pasarelas</option><option>STRIPE</option><option>NUVEI</option>
+                </NativeSelect>
+            </div>
+            <QueryState loading={list.loading} error={list.error} onRetry={list.reload}>
+                <DataTable columns={columns} data={list.items} emptyState="Sin pagos para este filtro" />
+                <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onClick={list.loadMore} />
+            </QueryState>
+
+            <Sheet open={sel !== null} onOpenChange={(o) => !o && setSel(null)}>
+                <SheetContent className="w-full overflow-y-auto p-6 sm:max-w-md">
+                    <SheetHeader className="p-0"><SheetTitle>{sel && money(sel.amountMinor, sel.currency)}</SheetTitle><SheetDescription>{sel?.purpose} · {sel?.provider}</SheetDescription></SheetHeader>
+                    {sel && <div className="space-y-4 py-4 text-sm">
+                        <div className="space-y-1.5">
+                            <p><StatusBadge value={sel.status} /></p>
+                            <p><span className="text-muted-foreground">Referencia pasarela: </span><span className="font-mono text-xs">{sel.providerReference ?? '—'}</span></p>
+                            <p><span className="text-muted-foreground">Creado: </span>{dateTime(sel.createdAt)}</p>
+                            <p><span className="text-muted-foreground">Liquidado: </span>{dateTime(sel.settledAt)}</p>
+                        </div>
+                        <Refunds payment={sel} canRefund={canRefund} onRefund={() => { setRf({ amount: '', reason: '', approvalId: '' }); setDlg({ kind: 'refund', p: sel }); }} />
+                    </div>}
+                </SheetContent>
+            </Sheet>
+
+            <FormDialog open={dlg?.kind === 'refund'} onOpenChange={(o) => !o && setDlg(null)} title="Reembolsar pago" submitLabel="Reembolsar" canSubmit={rf.reason.trim().length >= 3 && !!rf.approvalId}
+                description="Requiere una aprobación «payment.refund» previa (otro administrador)."
+                onSubmit={async () => {
+                    if (dlg?.kind !== 'refund') return;
+                    await api.post(`api/v1/platform/payments/${dlg.p.id}/refunds`, { amountMinor: rf.amount ? Math.round(Number(rf.amount) * 100) : null, reason: rf.reason, requestKey: crypto.randomUUID(), approvalId: rf.approvalId });
+                    setSel({ ...dlg.p });
+                }}>
+                <Field label="Monto (vacío = total)"><Input type="number" step="0.01" min="0" value={rf.amount} onChange={(e) => setRf({ ...rf, amount: e.target.value })} /></Field>
+                <Field label="Motivo"><Textarea value={rf.reason} onChange={(e) => setRf({ ...rf, reason: e.target.value })} /></Field>
+                <Field label="Aprobación"><ApprovalPicker value={rf.approvalId} onChange={(id) => setRf({ ...rf, approvalId: id })} action="payment.refund" targetType="payment" targetId={dlg?.kind === 'refund' ? dlg.p.id : ''} reason={rf.reason} /></Field>
+            </FormDialog>
+        </>
+    );
+}

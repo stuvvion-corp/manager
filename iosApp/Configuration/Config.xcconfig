@@ -1,0 +1,9 @@
+TEAM_ID=
+
+PRODUCT_NAME=owner
+PRODUCT_BUNDLE_IDENTIFIER=org.stuvvion.manager.owner$(TEAM_ID)
+
+CURRENT_PROJECT_VERSION=1
+MARKETING_VERSION=1.0
+// Ambiente activo: cambiar el include por Qa.xcconfig o Prod.xcconfig (ver docs/environments.md)
+#include "Environments/Dev.xcconfig"

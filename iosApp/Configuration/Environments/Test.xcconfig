@@ -1,0 +1,3 @@
+STUVVION_ENVIRONMENT = TEST
+// Completar con las URLs HTTPS de testing (no versionar valores sensibles).
+STUVVION_API_BASE_URL =

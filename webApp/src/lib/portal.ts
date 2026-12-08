@@ -1,0 +1,23 @@
+// Contracts of the customer-portal endpoints (mirror of sharedLogic CustomerModels). Amounts are in minor units.
+export type TenantProfile = { userId: string; email: string; displayName: string; role: string; emailVerified: boolean; organizationId: string; organizationSlug: string; organizationName: string };
+export type TenantSubscription = { subscriptionId: string; planVersionId: string; status: string; periodEnd?: string | null; cancelAtPeriodEnd?: boolean };
+export type TenantApp = { appKey: string; name: string; kind: string; subscription?: TenantSubscription | null; launchable: boolean };
+export type PlanPrice = { currency: string; amountMinor: number; chargeType: string; period?: string | null };
+export type PublishedPlan = { planId: string; appKey: string; planKey: string; name: string; versionId: string; price: PlanPrice };
+export type TenantMember = { id: string; email: string; displayName: string; role: string; enabled: boolean; invitationPending: boolean };
+export type Invoice = { id: string; organizationId: string; period: string; status: string; currency: string; totalMinor: number };
+
+export function money(minor: number, currency: string): string {
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(minor / 100); }
+  catch { return `${(minor / 100).toFixed(2)} ${currency}`; }
+}
+
+/** Only follows https URLs (or http on localhost for DEV) returned by the API; anything else is ignored. */
+export function safeNavigate(url: string, newTab: boolean) {
+  let u: URL;
+  try { u = new URL(url); } catch { return; }
+  const ok = u.protocol === 'https:' || (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1'));
+  if (!ok) return;
+  if (newTab) window.open(u.toString(), '_blank', 'noopener,noreferrer');
+  else window.location.assign(u.toString());
+}

@@ -1,0 +1,3 @@
+STUVVION_ENVIRONMENT = QA
+// Completar con las URLs HTTPS de QA (no versionar valores sensibles).
+STUVVION_API_BASE_URL =
