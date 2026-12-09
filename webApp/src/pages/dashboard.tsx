@@ -46,7 +46,6 @@ const ROUTES = {
 };
 
 const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
 
 const OUTCOME_TONE: Record<string, Tone> = { SUCCESS: 'ok', DENIED: 'brand', FAILURE: 'warn' };
 
@@ -123,7 +122,11 @@ export default function Dashboard() {
     const adminsOn = adminList.filter((a) => a.enabled);
     const no2fa = adminsOn.filter((a) => !a.twoFactorEnabled).length;
     const twoFaPct = adminsOn.length ? Math.round(((adminsOn.length - no2fa) / adminsOn.length) * 100) : 0;
-    const lastLogin = adminList.map((a) => a.lastLoginAt).filter((x): x is string => !!x).sort().at(-1);
+    const sortedLogins = adminList
+        .map((a) => a.lastLoginAt)
+        .filter((x): x is string => !!x)
+        .sort();
+    const lastLogin = sortedLogins.length > 0 ? sortedLogins[sortedLogins.length - 1] : undefined;
     const accList = accounts.data ?? [];
     const accOn = accList.filter((a) => a.enabled);
     const accUnused = accOn.filter((a) => isStale(a.lastUsedAt, 30)).length;
