@@ -1,0 +1,43 @@
+name: deploy
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  id-token: write
+  contents: read
+env:
+  AWS_REGION: us-east-1
+  IMAGE: manager-web
+  SERVICE: manager-web
+  NODE_ID: ${{ vars.APP_INSTANCE_ID }}
+  DEPLOY_CMD: "/opt/stuvvion/scripts/deploy.sh"
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push (native ARM64, immutable tag)
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          IMAGE_URI="${{ steps.ecr.outputs.registry }}/stuvvion/${IMAGE}:${TAG}"
+          docker build --platform linux/arm64 -t "$IMAGE_URI" .
+          docker push "$IMAGE_URI"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Deploy through SSM
+        run: |
+          CMD_ID=$(aws ssm send-command --region "$AWS_REGION" --instance-ids "$NODE_ID" \
+            --document-name AWS-RunShellScript --comment "deploy ${SERVICE} ${TAG}" \
+            --parameters "commands=[\"sudo -u ubuntu ${DEPLOY_CMD} ${SERVICE} ${TAG}\"]" \
+            --query Command.CommandId --output text)
+          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$NODE_ID"
+          aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$NODE_ID" --query StandardOutputContent --output text
