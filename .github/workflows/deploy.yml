@@ -1,3 +1,4 @@
+# Build web completo (Gradle sharedLogic → npm workspaces → Vite) → imagen nginx → ECR → deploy.sh vía SSM.
 name: deploy
 on:
   push:
@@ -13,9 +14,33 @@ env:
   DEPLOY_CMD: "/opt/stuvvion/scripts/deploy.sh"
 jobs:
   deploy:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build shared library (Gradle)
+        run: |
+          chmod +x gradlew
+          ./gradlew :sharedLogic:jsBrowserDevelopmentLibraryDistribution --console=plain
+
+      - name: Install workspaces
+        run: npm ci
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Verify bundle
+        run: test -f webApp/dist/index.html
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -25,12 +50,13 @@ jobs:
       - id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push (native ARM64, immutable tag)
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image (linux/arm64, immutable tag)
         run: |
           TAG="${GITHUB_REF_NAME#v}"
           IMAGE_URI="${{ steps.ecr.outputs.registry }}/stuvvion/${IMAGE}:${TAG}"
-          docker build --platform linux/arm64 -t "$IMAGE_URI" .
-          docker push "$IMAGE_URI"
+          docker buildx build --platform linux/arm64 -t "$IMAGE_URI" --push .
           echo "TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Deploy through SSM

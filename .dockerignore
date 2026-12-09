@@ -1,7 +1,4 @@
 .git
 **/node_modules
-**/dist
 androidApp
 iosApp
-sharedLogic
-sharedUI
