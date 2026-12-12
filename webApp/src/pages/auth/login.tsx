@@ -6,6 +6,7 @@ import { Alert } from '@/components/ui/alert';
 import { useSession } from '@/hooks/use-session';
 import { t } from '@/i18n';
 import AuthLayout from '@/layouts/auth-layout';
+import { pendingReturnTo } from '@/lib/portal';
 import { signInAny } from '@/lib/session';
 
 /** Single sign-in for every account. The account type is resolved internally (see signInAny); there is no realm picker. */
@@ -15,7 +16,7 @@ export default function Login() {
     const [password, setPassword] = useState('');
 
     if (!snap || snap.status === 'UNKNOWN') return <Splash />;
-    if (snap.status === 'SIGNED_IN') return <Navigate to={snap.portal === 'CUSTOMER' ? '/portal' : '/'} replace />;
+    if (snap.status === 'SIGNED_IN') return <Navigate to={snap.portal === 'CUSTOMER' ? pendingReturnTo() ?? '/portal' : '/'} replace />;
     if (snap.status === 'MFA_REQUIRED') return <Navigate to="/two-factor-challenge" replace />;
     const busy = snap.status === 'SIGNING_IN';
 

@@ -3,7 +3,7 @@ import { createWebGateway, createWebSession } from 'sharedLogic';
 const env = import.meta.env;
 
 // People sign in directly against the Management API (no external identity provider, no redirects).
-// Tokens live only in memory: they are never readable from localStorage/sessionStorage (XSS-safe), so a reload signs in again.
+// Tokens live in this tab's sessionStorage (WebSessionStorage): F5 keeps the session; 30 min without activity ends it (lib/idle.ts).
 export const session = createWebSession(env.VITE_STUVVION_API_BASE_URL, env.VITE_STUVVION_ENVIRONMENT);
 export const gateway = createWebGateway(session);
 

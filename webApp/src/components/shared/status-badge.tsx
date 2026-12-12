@@ -15,7 +15,7 @@ const MAP: Record<string, [string, Tone]> = {
     DRAFT: ['Borrador', 'muted'], PUBLISHED: ['Publicada', 'success'],
     ISSUED: ['Emitida', 'warning'], PAID: ['Pagada', 'success'], VOID: ['Anulada', 'danger'],
     SUCCESS: ['Éxito', 'success'], FAILURE: ['Fallo', 'danger'], DENIED: ['Denegado', 'danger'],
-    PUBLIC: ['Pública', 'neutral'], PRIVATE: ['Privada', 'neutral'],
+    PUBLIC: ['Pública', 'neutral'], PRIVATE: ['Privada', 'neutral'], OWNER: ['Propietario', 'neutral'], MEMBER: ['Miembro', 'neutral'],
     PENDING: ['Pendiente', 'warning'], APPROVED: ['Aprobada', 'success'], REJECTED: ['Rechazada', 'danger'], EXPIRED: ['Vencida', 'muted'],
     CONSUMED: ['Consumida', 'muted'], ENDED: ['Finalizada', 'muted'], REVOKED: ['Revocada', 'danger'],
     OPEN: ['Abierto', 'danger'], ACK: ['Reconocido', 'warning'], INVESTIGATING: ['Investigando', 'warning'], MITIGATED: ['Mitigado', 'neutral'],

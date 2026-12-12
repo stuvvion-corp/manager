@@ -21,3 +21,10 @@ export function safeNavigate(url: string, newTab: boolean) {
   if (newTab) window.open(u.toString(), '_blank', 'noopener,noreferrer');
   else window.location.assign(u.toString());
 }
+
+/** Where a customer goes after signing in when an app sent them to `/apps/:appKey/open` (only that path shape is honoured). */
+const RETURN_KEY = 'stuvvion.portal.returnTo';
+const RETURN_PATH = /^\/apps\/[a-z][a-z0-9-]{1,39}\/open(\?[A-Za-z0-9=&_.~%-]{0,300})?$/;
+export function rememberReturnTo(path: string) { if (RETURN_PATH.test(path)) sessionStorage.setItem(RETURN_KEY, path); }
+export function pendingReturnTo(): string | null { const p = sessionStorage.getItem(RETURN_KEY); return p && RETURN_PATH.test(p) ? p : null; }
+export function clearReturnTo() { sessionStorage.removeItem(RETURN_KEY); }

@@ -17,7 +17,7 @@ export function AssignDialog({ orgId, ...b }: Base & { orgId: string }) {
       open={b.open} onOpenChange={b.onOpenChange} title="Asignar plan" submitLabel="Asignar" canSubmit={!!versionId && trialOk}
       onSubmit={async () => { await api.post(`api/v1/platform/organizations/${orgId}/subscriptions`, { planVersionId: versionId, trialDays: Number(trial) }); setVersionId(''); b.onDone(); }}
     >
-      <Field label="Plan y versión"><PlanVersionPicker value={versionId} onChange={setVersionId} /></Field>
+      <Field label="Plan y versión"><PlanVersionPicker value={versionId} onChange={setVersionId} orgId={orgId} /></Field>
       <Field label="Días de prueba (0–90)"><Input inputMode="numeric" value={trial} onChange={(e) => setTrial(e.target.value)} /></Field>
     </FormDialog>
   );
@@ -35,7 +35,7 @@ export function ChangePlanDialog({ sub, ...b }: Base & { sub: Subscription | nul
         setVersionId(''); b.onDone();
       }}
     >
-      <Field label="Nuevo plan y versión"><PlanVersionPicker value={versionId} onChange={setVersionId} appKey={sub?.appKey} /></Field>
+      <Field label="Nuevo plan y versión"><PlanVersionPicker value={versionId} onChange={setVersionId} appKey={sub?.appKey} orgId={sub?.organizationId ?? null} /></Field>
       <Field label="Aplicar">
         <Select value={timing} onChange={(e) => setTiming(e.target.value as 'NOW' | 'PERIOD_END')}>
           <option value="PERIOD_END">Al final del período</option><option value="NOW">Inmediatamente</option>
