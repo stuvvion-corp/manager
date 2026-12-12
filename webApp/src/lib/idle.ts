@@ -1,4 +1,4 @@
-import { session } from '@/lib/session';
+import { signOutEverywhere } from '@/lib/sso';
 
 /** Must match WebSessionStorage (sharedLogic/src/jsMain): same key and limit. */
 const ACTIVITY_KEY = 'stuvvion.session.lastActivity';
@@ -19,7 +19,7 @@ export function startIdleWatch(): () => void {
   };
   const check = () => {
     const last = Number(sessionStorage.getItem(ACTIVITY_KEY) ?? 0); // removed on sign-out, so this fires once
-    if (last > 0 && Date.now() - last > IDLE_LIMIT_MS) session.signOut();
+    if (last > 0 && Date.now() - last > IDLE_LIMIT_MS) void signOutEverywhere();
   };
   EVENTS.forEach((e) => window.addEventListener(e, touch, { passive: true }));
   document.addEventListener('visibilitychange', check);

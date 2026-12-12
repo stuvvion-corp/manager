@@ -9,7 +9,7 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useSession } from '@/hooks/use-session';
-import { session } from '@/lib/session';
+import { signOutEverywhere } from '@/lib/sso';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -73,7 +73,7 @@ export function NavUser() {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild><Link to="/settings/profile"><Settings />Ajustes</Link></DropdownMenuItem>
                         <DropdownMenuItem onClick={toggle}>{theme === 'dark' ? <Sun /> : <Moon />}{theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => session.signOut()}><LogOut />Cerrar sesión</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => void signOutEverywhere()}><LogOut />Cerrar sesión</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </SidebarMenuItem>
