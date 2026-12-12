@@ -26,7 +26,9 @@ struct AuthFlowView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                Text("STUVVION").font(.footnote.bold()).foregroundStyle(Color.accentColor)
+                Image(StuvvionBrandAssets.shared.FULL_LOGO_ASSET_NAME)
+                    .resizable().scaledToFit().frame(height: 48)
+                    .accessibilityLabel("Stuvvion")
                 switch mode {
                 case .login:
                     Text(admin ? "Platform console" : "Your account").font(.largeTitle.bold())

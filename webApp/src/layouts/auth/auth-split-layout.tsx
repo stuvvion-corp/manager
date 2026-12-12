@@ -38,18 +38,37 @@ export default function AuthSplitLayout({ title, description, children }: { titl
         <div className="dark min-h-dvh bg-background p-3 text-foreground sm:p-5">
             <div className="mx-auto grid min-h-[calc(100dvh-1.5rem)] max-w-[1440px] gap-5 sm:min-h-[calc(100dvh-2.5rem)] lg:grid-cols-2">
                 <main className="flex flex-col px-3 py-4 sm:px-10">
-                    <header className="flex items-center justify-between">
-                        <Link to="/" className="flex items-center"><AppLogo /></Link>
-                        <span className="text-sm text-muted-foreground">{t('needHelp')}</span>
+                    <header className="flex h-20 items-center justify-center sm:justify-between">
+                        <Link to="/" className="flex items-center">
+                            <AppLogo />
+                        </Link>
                     </header>
-                    <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 py-10">
-                        <div className="space-y-2">
-                            <h1 className="text-4xl leading-tight font-semibold tracking-tight">{title}</h1>
-                            <p className="text-balance text-muted-foreground">{description}</p>
+
+                    <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 py-10 text-center sm:mx-0 sm:text-left">
+                        <div className="flex flex-col items-center space-y-2 sm:items-start">
+                            <h1 className="text-4xl leading-tight font-semibold tracking-tight">
+                                {title}
+                            </h1>
+
+                            <p className="text-balance text-muted-foreground">
+                                {description}
+                            </p>
                         </div>
-                        {children}
+
+                        <div className="w-full text-left">
+                            {children}
+                        </div>
                     </div>
-                    <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} STUVVION</p>
+
+                    <div className="mt-6 flex flex-col-reverse items-center justify-center gap-2 text-sm text-muted-foreground sm:flex-row sm:justify-between">
+                        <p className="text-xs text-muted-foreground">
+                            © {new Date().getFullYear()} STUVVION
+                        </p>
+
+                        <Link to="/support" className="underline underline-offset-4">
+                            {t('needHelp')}
+                        </Link>
+                    </div>
                 </main>
                 <Preview />
             </div>
