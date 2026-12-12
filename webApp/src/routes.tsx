@@ -37,6 +37,7 @@ import Usage from '@/pages/usage';
 import PortalAccount from '@/pages/portal/account';
 import PortalApps from '@/pages/portal/apps';
 import PortalBilling from '@/pages/portal/billing';
+import PortalOpenApp from '@/pages/portal/open-app';
 import PortalPlans from '@/pages/portal/plans';
 import PortalTeam from '@/pages/portal/team';
 
@@ -52,6 +53,7 @@ export const router = createBrowserRouter(
         { path: '/reset-password', element: <ResetPassword /> },
         { path: '/verify-email', element: <VerifyEmail /> },
         { path: '/two-factor-challenge', element: <TwoFactorChallenge /> },
+        { path: '/apps/:appKey/open', element: <PortalOpenApp /> },
         {
             path: '/portal', element: <RequireCustomer />,
             children: [

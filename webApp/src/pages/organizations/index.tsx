@@ -2,6 +2,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { CreateOrganizationDialog } from '@/components/organizations/create-organization-dialog';
+import { MembersDialog } from '@/components/organizations/members-dialog';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { NativeSelect } from '@/components/shared/native-select';
 import { PageHeader } from '@/components/shared/page-header';
@@ -23,18 +24,24 @@ export default function Organizations() {
     const list = usePagedList<Organization>('api/v1/organizations', { status });
     const [creating, setCreating] = useState(false);
     const [target, setTarget] = useState<Organization | null>(null);
+    const [accessOf, setAccessOf] = useState<Organization | null>(null);
     const suspend = target?.status === 'ACTIVE';
 
     const columns = useMemo<ColumnDef<Organization>[]>(() => [
         { accessorKey: 'name', header: 'Cliente', cell: ({ row }) => <NameCell title={row.original.name} subtitle={row.original.slug} /> },
         { id: 'status', header: 'Estado', cell: ({ row }) => <StatusBadge value={row.original.status} /> },
         { accessorKey: 'createdAt', header: 'Creado', cell: ({ row }) => <Muted>{date(row.original.createdAt)}</Muted>, meta: { className: 'hidden md:table-cell' } },
-        ...(canWrite ? [{
+        {
             id: 'actions', header: '',
-            cell: ({ row }: { row: { original: Organization } }) => (row.original.status === 'ACTIVE' || row.original.status === 'SUSPENDED') ? (
-                <Actions><Button size="sm" variant="outline" onClick={() => setTarget(row.original)}>{row.original.status === 'ACTIVE' ? 'Suspender' : 'Reactivar'}</Button></Actions>
-            ) : null,
-        } as ColumnDef<Organization>] : []),
+            cell: ({ row }: { row: { original: Organization } }) => (
+                <Actions>
+                    <Button size="sm" variant="outline" onClick={() => setAccessOf(row.original)}>Accesos</Button>
+                    {canWrite && (row.original.status === 'ACTIVE' || row.original.status === 'SUSPENDED') && (
+                        <Button size="sm" variant="outline" onClick={() => setTarget(row.original)}>{row.original.status === 'ACTIVE' ? 'Suspender' : 'Reactivar'}</Button>
+                    )}
+                </Actions>
+            ),
+        } as ColumnDef<Organization>,
     ], [canWrite]);
 
     return (
@@ -54,6 +61,7 @@ export default function Organizations() {
             </QueryState>
 
             <CreateOrganizationDialog open={creating} onOpenChange={setCreating} onDone={list.reload} />
+            <MembersDialog org={accessOf} canWrite={canWrite} onOpenChange={(o) => !o && setAccessOf(null)} />
             <ConfirmDialog
                 open={target !== null} onOpenChange={(o) => !o && setTarget(null)}
                 title={`${suspend ? 'Suspender' : 'Reactivar'} cliente`}

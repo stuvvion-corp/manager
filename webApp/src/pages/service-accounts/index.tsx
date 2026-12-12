@@ -20,6 +20,9 @@ import { api } from '@/lib/api';
 import { dateTime } from '@/lib/format';
 
 type Account = { clientId: string; description: string; scopes: string[]; appKey: string | null; enabled: boolean; lastUsedAt: string | null; rotatedAt: string | null; createdAt: string };
+/** Scopes of an app's own service account: redeem SSO codes, read the customer's entitlements, report usage. */
+const APP_SCOPES = ['tenant:sso:validate', 'entitlements:read', 'usage:write'];
+
 type Secret = { clientId: string; clientSecret: string; scopes: string[] };
 const BASE = 'api/v1/platform/service-accounts';
 
@@ -28,7 +31,8 @@ export default function ServiceAccounts() {
     const { canManageUsers } = usePermissions();
     const list = useApi<Account[]>(BASE);
     const roles = useApi<RoleInfo[]>(canManageUsers ? 'api/v1/platform/admin-roles' : null);
-    const scopeOptions = useMemo(() => [...new Set((roles.data ?? []).flatMap((r) => r.scopes))].sort(), [roles.data]);
+    // Admin-role scopes plus the ones only apps use (an app such as StuvGraph CMS needs these three, with its Aplicación set).
+    const scopeOptions = useMemo(() => [...new Set([...APP_SCOPES, ...(roles.data ?? []).flatMap((r) => r.scopes)])].sort(), [roles.data]);
     const [creating, setCreating] = useState(false);
     const [f, setF] = useState({ clientId: '', description: '', appKey: '', scopes: [] as string[] });
     const [secret, setSecret] = useState<Secret | null>(null);
