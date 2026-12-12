@@ -32,7 +32,11 @@ export default function ServiceAccounts() {
     const list = useApi<Account[]>(BASE);
     const roles = useApi<RoleInfo[]>(canManageUsers ? 'api/v1/platform/admin-roles' : null);
     // Admin-role scopes plus the ones only apps use (an app such as StuvGraph CMS needs these three, with its Aplicación set).
-    const scopeOptions = useMemo(() => [...new Set([...APP_SCOPES, ...(roles.data ?? []).flatMap((r) => r.scopes)])].sort(), [roles.data]);
+    const scopeOptions = useMemo(() => [...new Set([
+        ...APP_SCOPES,
+        ...(roles.data ?? []).flatMap((r) => r.scopes),
+        ...(list.data ?? []).flatMap((a) => a.scopes),
+    ])].sort(), [roles.data, list.data]);
     const [creating, setCreating] = useState(false);
     const [f, setF] = useState({ clientId: '', description: '', appKey: '', scopes: [] as string[] });
     const [secret, setSecret] = useState<Secret | null>(null);
@@ -42,7 +46,7 @@ export default function ServiceAccounts() {
     const columns = useMemo<ColumnDef<Account>[]>(() => [
         { id: 'id', header: 'Cuenta', cell: ({ row }) => <NameCell title={row.original.clientId} subtitle={row.original.description || undefined} /> },
         { id: 'app', header: 'App', cell: ({ row }) => <Muted>{row.original.appKey ?? 'Todas'}</Muted> },
-        { id: 'scopes', header: 'Permisos', cell: ({ row }) => <Badge variant="outline">{row.original.scopes.length}</Badge>, meta: { className: 'hidden md:table-cell' } },
+        { id: 'scopes', header: 'Permisos', cell: ({ row }) => <div className="flex flex-wrap gap-1">{row.original.scopes.map((s) => <Badge key={s} variant="outline" className="font-mono">{s}</Badge>)}</div>, meta: { className: 'hidden md:table-cell' } },
         { id: 'st', header: 'Estado', cell: ({ row }) => <Badge variant="outline" className={row.original.enabled ? 'text-success' : 'text-muted-foreground'}>{row.original.enabled ? 'Activa' : 'Deshabilitada'}</Badge> },
         { id: 'used', header: 'Último uso', cell: ({ row }) => <Muted>{row.original.lastUsedAt ? dateTime(row.original.lastUsedAt) : 'Nunca'}</Muted>, meta: { className: 'hidden lg:table-cell' } },
         ...(canManageUsers ? [{
