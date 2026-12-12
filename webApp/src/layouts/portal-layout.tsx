@@ -4,7 +4,7 @@ import AppLogo from '@/components/app-logo';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/hooks/use-session';
 import { t } from '@/i18n';
-import { session } from '@/lib/session';
+import { signOutEverywhere } from '@/lib/sso';
 import { cn } from '@/lib/utils';
 
 const tabs = [
@@ -29,7 +29,7 @@ export default function PortalLayout() {
                 </nav>
                 <div className="flex items-center gap-3">
                     <span className="hidden text-sm text-muted-foreground sm:inline">{snap?.username}</span>
-                    <Button variant="outline" size="sm" onClick={() => session.signOut()}><LogOut />{t('signOut')}</Button>
+                    <Button variant="outline" size="sm" onClick={() => void signOutEverywhere()}><LogOut />{t('signOut')}</Button>
                 </div>
             </header>
             <main className="space-y-6"><Outlet /></main>

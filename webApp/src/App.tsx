@@ -4,12 +4,16 @@ import { Ambient } from '@/components/ambient';
 import { Toaster } from '@/components/ui/sonner';
 import { useAppearance } from '@/hooks/use-appearance';
 import { startIdleWatch } from '@/lib/idle';
-import { startSession } from '@/lib/session';
+import { startWithSharedSession } from '@/lib/sso';
 import { router } from '@/routes';
 
 export function App() {
     useAppearance();
-    useEffect(() => { startSession(); return startIdleWatch(); }, []);
+    useEffect(() => {
+        const stopShared = startWithSharedSession();
+        const stopIdle = startIdleWatch();
+        return () => { stopShared(); stopIdle(); };
+    }, []);
     return (
         <>
             <Ambient />
