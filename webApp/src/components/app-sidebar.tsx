@@ -1,4 +1,4 @@
-import { Building2, KeyRound, ShieldCheck, Users as UsersIcon, Bot, CreditCard, FileText, Gauge, Layers, LayoutDashboard, Package, Plug, ScrollText, Siren, UserCog, UserRoundCheck, Wallet } from 'lucide-react';
+import { Building2, KeyRound, LockKeyhole, ShieldCheck, Users as UsersIcon, Bot, CreditCard, FileText, Gauge, Layers, LayoutDashboard, Package, Plug, ScrollText, Siren, UserCog, UserRoundCheck, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AppLogo from '@/components/app-logo';
 import { NavMain, type NavItem } from '@/components/nav-main';
@@ -31,6 +31,7 @@ export function AppSidebar() {
         ...(p.canManageUsers ? [{ title: 'Usuarios', to: '/users', icon: UsersIcon }] : []),
         ...(p.canReadPlatform ? [{ title: 'Roles y permisos', to: '/roles', icon: KeyRound }] : []),
         ...(p.canManageUsers ? [{ title: 'Cuentas de servicio', to: '/service-accounts', icon: Bot }] : []),
+        ...(p.canReadCredentials ? [{ title: 'Credenciales', to: '/credentials', icon: LockKeyhole }] : []),
         ...(p.canReadPlatform ? [{ title: 'Privacidad', to: '/privacy', icon: ShieldCheck }] : []),
     ];
     return (

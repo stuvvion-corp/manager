@@ -8,6 +8,7 @@ import Audit from '@/pages/audit';
 import Login from '@/pages/auth/login';
 import Approvals from '@/pages/approvals';
 import Billing from '@/pages/billing';
+import Credentials from '@/pages/credentials';
 import ForgotPassword from '@/pages/auth/forgot-password';
 import Register from '@/pages/auth/register';
 import ResetPassword from '@/pages/auth/reset-password';
@@ -82,6 +83,7 @@ export const router = createBrowserRouter(
                 { path: '/users', element: gated((p) => p.canManageUsers, <Users />), handle: crumbs(['Usuarios', '/users']) },
                 { path: '/roles', element: gated((p) => p.canReadPlatform, <Roles />), handle: crumbs(['Roles y permisos', '/roles']) },
                 { path: '/service-accounts', element: gated((p) => p.canManageUsers, <ServiceAccounts />), handle: crumbs(['Cuentas de servicio', '/service-accounts']) },
+                { path: '/credentials', element: gated((p) => p.canReadCredentials, <Credentials />), handle: crumbs(['Credenciales', '/credentials']) },
                 { path: '/privacy', element: gated((p) => p.canReadPlatform, <Privacy />), handle: crumbs(['Privacidad', '/privacy']) },
                 {
                     path: '/settings', element: <SettingsLayout />, handle: crumbs(['Ajustes', '/settings/profile']),
