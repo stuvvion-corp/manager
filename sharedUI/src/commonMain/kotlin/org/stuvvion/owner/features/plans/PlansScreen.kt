@@ -169,7 +169,7 @@ private fun VersionDialog(container: AppContainer, planId: String, editing: Plan
     var currency by remember { mutableStateOf(editing?.price?.currency ?: "USD") }
     var amount by remember { mutableStateOf((editing?.price?.amountMinor ?: 0L).toString()) }
     var chargeType by remember { mutableStateOf(editing?.price?.chargeType ?: "RECURRING") }
-    var period by remember { mutableStateOf(editing?.price?.period ?: "MONTHLY") }
+    var period by remember { mutableStateOf(editing?.price?.period ?: "MONTH") }
     val rows = remember { mutableStateListOf<GrantRow>().also { l -> editing?.grants?.forEach { l.add(GrantRow(it.key, it.intValue?.toString() ?: "", it.boolValue ?: false)) } } }
     fun isBool(key: String) = defs.data?.firstOrNull { it.key == key }?.type.orEmpty().uppercase().contains("BOOL")
     val ok = amount.toLongOrNull() != null && currency.trim().length == 3 && chargeType.isNotBlank() && rows.all { it.key.isNotBlank() }
@@ -182,9 +182,9 @@ private fun VersionDialog(container: AppContainer, planId: String, editing: Plan
     }) {
         OutlinedTextField(currency, { currency = it.take(3) }, label = { Text("Moneda (ISO)") }, singleLine = true)
         OutlinedTextField(amount, { amount = it }, label = { Text("Importe (unidades menores)") }, singleLine = true, isError = amount.toLongOrNull() == null)
-        OutlinedTextField(chargeType, { chargeType = it }, label = { Text("Tipo de cargo (p. ej. RECURRING)") }, singleLine = true)
-        OutlinedTextField(period, { period = it }, label = { Text("Período (p. ej. MONTHLY)") }, singleLine = true)
-        Text("Valores válidos de cargo/período: ver OpenAPI del backend.", style = MaterialTheme.typography.bodySmall)
+        // Valores = enums del backend (ChargeType, BillingPeriod): nunca texto libre.
+        Picker("Tipo de cargo", CHARGE_TYPES, CHARGE_TYPES.firstOrNull { it.first == chargeType }, { it.second }, { chargeType = it?.first ?: "RECURRING" })
+        Picker("Período", BILLING_PERIODS, BILLING_PERIODS.firstOrNull { it.first == period }, { it.second }, { period = it?.first.orEmpty() }, allowClear = "Sin período")
         Text("Límites y capacidades", style = MaterialTheme.typography.titleSmall)
         rows.forEachIndexed { i, r ->
             Picker("Capacidad…", defs.data ?: emptyList<EntitlementDefinition>(), defs.data?.firstOrNull { it.key == r.key }, { it.key }, { r.key = it?.key ?: "" })
@@ -195,3 +195,7 @@ private fun VersionDialog(container: AppContainer, planId: String, editing: Plan
         OutlinedButton(onClick = { rows.add(GrantRow()) }) { Text("Añadir capacidad") }
     }
 }
+
+
+private val CHARGE_TYPES = listOf("RECURRING" to "Recurrente", "ONE_TIME" to "Pago único", "USAGE" to "Por uso")
+private val BILLING_PERIODS = listOf("MONTH" to "Mensual", "YEAR" to "Anual")

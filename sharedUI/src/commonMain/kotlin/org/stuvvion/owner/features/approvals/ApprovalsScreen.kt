@@ -88,17 +88,20 @@ fun ApprovalsScreen(container: AppContainer, perms: Perms, me: String) {
 
 @Composable
 private fun RequestDialog(container: AppContainer, onDismiss: () -> Unit, onDone: () -> Unit) {
-    var action by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf("") }
+    // Acciones que el backend consume hoy (ImpersonationService): acción y tipo de objetivo van ligados.
+    var action by remember { mutableStateOf("impersonation.start") }
+    var type by remember { mutableStateOf("user") }
     var target by remember { mutableStateOf("") }
     var reason by remember { mutableStateOf("") }
     var ttl by remember { mutableStateOf("60") }
     FormDialog("Solicitar aprobación", "Enviar", action.isNotBlank() && type.isNotBlank() && target.isNotBlank() && reason.trim().length >= 10, onDismiss,
         { container.ops.requestApproval(action, type, target, null, reason, ttl.toLongOrNull() ?: 60).errorOrNull().also { if (it == null) onDone() } }) {
-        OutlinedTextField(action, { action = it }, label = { Text("Acción (p. ej. impersonation.start)") }, singleLine = true)
-        OutlinedTextField(type, { type = it }, label = { Text("Tipo de objetivo") }, singleLine = true)
+        Picker("Acción", APPROVAL_ACTIONS, APPROVAL_ACTIONS.firstOrNull { it.first == action }, { it.third }, { a -> if (a != null) { action = a.first; type = a.second } })
         OutlinedTextField(target, { target = it }, label = { Text("Id de objetivo") }, singleLine = true)
         OutlinedTextField(reason, { reason = it.take(500) }, label = { Text("Motivo (10–500)") })
         OutlinedTextField(ttl, { ttl = it.filter(Char::isDigit).take(4) }, label = { Text("Vigencia (minutos)") }, singleLine = true)
     }
 }
+
+
+private val APPROVAL_ACTIONS = listOf(Triple("impersonation.start", "user", "Suplantar a un usuario"))
