@@ -11,6 +11,10 @@ import type { EntitlementDefinition, Grant, PlanVersion } from '@/lib/types';
 type Row = { key: string; intValue: string; boolValue: boolean };
 type Props = { open: boolean; onOpenChange: (o: boolean) => void; planId: string; editing?: PlanVersion | null; onDone: () => void };
 
+// Valores definidos por el backend (ChargeType / BillingPeriod). Un cargo único no lleva período.
+const CHARGE_TYPES = [['RECURRING', 'Recurrente'], ['ONE_TIME', 'Pago único'], ['USAGE', 'Por uso']] as const;
+const PERIODS = [['MONTH', 'Mensual'], ['YEAR', 'Anual']] as const;
+
 const isBool = (defs: EntitlementDefinition[] | null, key: string) => (defs?.find((d) => d.key === key)?.type ?? '').toUpperCase().includes('BOOL');
 
 /** Crea una versión en borrador o edita una existente (PATCH con expectedVersion). */
@@ -19,7 +23,7 @@ export function VersionDialog({ open, onOpenChange, planId, editing, onDone }: P
   const [currency, setCurrency] = useState('USD');
   const [amount, setAmount] = useState('0');
   const [chargeType, setChargeType] = useState('RECURRING');
-  const [period, setPeriod] = useState('MONTHLY');
+  const [period, setPeriod] = useState('MONTH');
   const [rows, setRows] = useState<Row[]>([]);
 
   useEffect(() => {
@@ -27,7 +31,7 @@ export function VersionDialog({ open, onOpenChange, planId, editing, onDone }: P
     setCurrency(editing?.price.currency ?? 'USD');
     setAmount(String(editing?.price.amountMinor ?? 0));
     setChargeType(editing?.price.chargeType ?? 'RECURRING');
-    setPeriod(editing?.price.period ?? 'MONTHLY');
+    setPeriod(editing?.price.period ?? 'MONTH');
     setRows((editing?.grants ?? []).map((g: Grant) => ({ key: g.key, intValue: String(g.intValue ?? ''), boolValue: g.boolValue ?? false })));
   }, [open, editing]);
 
@@ -36,7 +40,7 @@ export function VersionDialog({ open, onOpenChange, planId, editing, onDone }: P
 
   const submit = async () => {
     const content = {
-      price: { currency: currency.trim().toUpperCase(), amountMinor: Number(amount), chargeType: chargeType.trim(), period: period.trim() || null },
+      price: { currency: currency.trim().toUpperCase(), amountMinor: Number(amount), chargeType, period: chargeType === 'ONE_TIME' ? null : period },
       grants: rows.filter((r) => r.key).map((r) => (isBool(defs.data, r.key)
         ? { key: r.key, boolValue: r.boolValue } : { key: r.key, intValue: r.intValue === '' ? null : Number(r.intValue) })),
     };
@@ -48,17 +52,24 @@ export function VersionDialog({ open, onOpenChange, planId, editing, onDone }: P
   return (
     <FormDialog
       open={open} onOpenChange={onOpenChange} title={editing ? `Editar versión ${editing.number}` : 'Nueva versión (borrador)'}
-      submitLabel={editing ? 'Guardar' : 'Crear borrador'} canSubmit={amountOk && currency.trim().length === 3 && !!chargeType.trim()} onSubmit={submit}
+      submitLabel={editing ? 'Guardar' : 'Crear borrador'} canSubmit={amountOk && currency.trim().length === 3 && !!chargeType} onSubmit={submit}
     >
       <div className="grid grid-cols-2 gap-3">
         <Field label="Moneda (ISO)"><Input value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value)} /></Field>
         <Field label="Importe (unidades menores)"><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-        <Field label="Tipo de cargo"><Input list="charge-types" value={chargeType} onChange={(e) => setChargeType(e.target.value)} /></Field>
-        <Field label="Período"><Input list="periods" value={period} onChange={(e) => setPeriod(e.target.value)} /></Field>
+        <Field label="Tipo de cargo">
+          <Select value={chargeType} onChange={(e) => setChargeType(e.target.value)}>
+            {CHARGE_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </Select>
+        </Field>
+        {chargeType !== 'ONE_TIME' && (
+          <Field label="Período">
+            <Select value={period} onChange={(e) => setPeriod(e.target.value)}>
+              {PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </Select>
+          </Field>
+        )}
       </div>
-      <datalist id="charge-types"><option value="RECURRING" /></datalist>
-      <datalist id="periods"><option value="MONTHLY" /></datalist>
-      <p className="text-xs text-muted-foreground">Los valores válidos de tipo de cargo y período los define el backend (ver OpenAPI); los sugeridos son ejemplos de su documentación.</p>
 
       <div className="grid gap-2">
         <div className="flex items-center justify-between"><span className="text-sm font-medium">Límites y capacidades</span>
