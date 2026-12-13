@@ -28,9 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
@@ -45,23 +42,24 @@ import androidx.compose.ui.unit.sp
 val LocalGlassDark = compositionLocalOf { false }
 
 
-private val Violet = Color(0xFF7C6CF0)
-private val VioletDark = Color(0xFFA99BFF)
+// Paleta de StuvGraph (tokens oklch de Studio convertidos a sRGB): terracota como primario sobre blanco cálido, grafito de texto.
+private val Terracotta = Color(0xFFA34E2F)
+private val TerracottaDark = Color(0xFFDE8E69)
 
 private fun light(): ColorScheme = lightColorScheme(
-    primary = Violet, onPrimary = Color.White, primaryContainer = Color(0x1F7C6CF0), onPrimaryContainer = Color(0xFF3B2FA0),
-    secondary = Color(0xFF5B5675), background = Color(0xFFF4F1FB), onBackground = Color(0xFF1C1830),
-    surface = Color.Transparent, onSurface = Color(0xFF1C1830), surfaceVariant = Color(0x14000000), onSurfaceVariant = Color(0xFF5B5675),
-    error = Color(0xFFD83A3A), outline = Color(0x22000000), outlineVariant = Color(0x14000000),
-    surfaceContainer = Color(0xF2FFFFFF), surfaceContainerHigh = Color(0xF7FFFFFF), surfaceContainerHighest = Color(0xFFFFFFFF),
+    primary = Terracotta, onPrimary = Color.White, primaryContainer = Color(0xFFFBECE4), onPrimaryContainer = Color(0xFF6E321C),
+    secondary = Color(0xFF555B64), background = Color(0xFFFBFAF8), onBackground = Color(0xFF0E1116),
+    surface = Color.White, onSurface = Color(0xFF0E1116), surfaceVariant = Color(0xFFF3F0EB), onSurfaceVariant = Color(0xFF555B64),
+    error = Color(0xFFB3261D), outline = Color(0xFFE1DDD8), outlineVariant = Color(0xFFE1DDD8),
+    surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFF3F0EB),
 )
 
 private fun dark(): ColorScheme = darkColorScheme(
-    primary = VioletDark, onPrimary = Color(0xFF1B1550), primaryContainer = Color(0x33A99BFF), onPrimaryContainer = Color(0xFFE4DFFF),
-    secondary = Color(0xFFB9B3D6), background = Color(0xFF14111F), onBackground = Color(0xFFF3F0FF),
-    surface = Color.Transparent, onSurface = Color(0xFFF3F0FF), surfaceVariant = Color(0x1AFFFFFF), onSurfaceVariant = Color(0xFFB9B3D6),
-    error = Color(0xFFFF8A8A), outline = Color(0x33FFFFFF), outlineVariant = Color(0x1FFFFFFF),
-    surfaceContainer = Color(0xF21F1B30), surfaceContainerHigh = Color(0xF72A2540), surfaceContainerHighest = Color(0xFF2F2A4A),
+    primary = TerracottaDark, onPrimary = Color(0xFF3A1A0D), primaryContainer = Color(0xFF4A2616), onPrimaryContainer = Color(0xFFFBECE4),
+    secondary = Color(0xFFB4B8BF), background = Color(0xFF0B0D12), onBackground = Color(0xFFF3F1EE),
+    surface = Color(0xFF15181E), onSurface = Color(0xFFF3F1EE), surfaceVariant = Color(0xFF1C2027), onSurfaceVariant = Color(0xFFB4B8BF),
+    error = Color(0xFFFF8A80), outline = Color(0xFF2F3339), outlineVariant = Color(0xFF2F3339),
+    surfaceContainer = Color(0xFF15181E), surfaceContainerHigh = Color(0xFF1C2027), surfaceContainerHighest = Color(0xFF242932),
 )
 
 /** `appearance`: "system" | "light" | "dark". */
@@ -69,54 +67,33 @@ private fun dark(): ColorScheme = darkColorScheme(
 fun GlassTheme(appearance: String = "system", content: @Composable () -> Unit) {
     val dark = when (appearance) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
     val shapes = Shapes(
-        extraSmall = RoundedCornerShape(10.dp), small = RoundedCornerShape(14.dp), medium = RoundedCornerShape(20.dp),
-        large = RoundedCornerShape(28.dp), extraLarge = RoundedCornerShape(36.dp),
+        extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(8.dp),
+        large = RoundedCornerShape(12.dp), extraLarge = RoundedCornerShape(16.dp),
     )
     CompositionLocalProvider(LocalGlassDark provides dark) {
         MaterialTheme(colorScheme = if (dark) dark() else light(), shapes = shapes, content = content)
     }
 }
 
-/** Fondo ambiente: son las orbes que el cristal "refracta". */
+/** Fondo de pantalla: liso, como Studio (sin orbes). Se mantiene el nombre para no tocar las pantallas. */
 @Composable
 fun AmbientBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val dark = LocalGlassDark.current
-    val base = MaterialTheme.colorScheme.background
-    val o1 = if (dark) Color(0x80632FD0) else Color(0xB3C9B2FF)
-    val o2 = if (dark) Color(0x70C23A5A) else Color(0xA6FFB8B0)
-    val o3 = if (dark) Color(0x6020808A) else Color(0x99A6F0E4)
-    Box(
-        modifier.fillMaxSize().background(base).drawBehind {
-            val w = size.width; val h = size.height
-            drawCircle(Brush.radialGradient(listOf(o1, Color.Transparent), Offset(w * 0.1f, h * 0.05f), w * 0.9f), w * 0.9f, Offset(w * 0.1f, h * 0.05f))
-            drawCircle(Brush.radialGradient(listOf(o2, Color.Transparent), Offset(w * 0.95f, h * 0.45f), w * 0.8f), w * 0.8f, Offset(w * 0.95f, h * 0.45f))
-            drawCircle(Brush.radialGradient(listOf(o3, Color.Transparent), Offset(w * 0.4f, h * 0.98f), w * 0.9f), w * 0.9f, Offset(w * 0.4f, h * 0.98f))
-        },
-    ) { content() }
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
 }
 
-private fun glassFill(dark: Boolean) = Brush.linearGradient(
-    if (dark) listOf(Color(0x24FFFFFF), Color(0x0DFFFFFF)) else listOf(Color(0xB8FFFFFF), Color(0x73FFFFFF)),
-)
-private fun glassStroke(dark: Boolean) = Brush.linearGradient(
-    if (dark) listOf(Color(0x47FFFFFF), Color(0x0FFFFFFF), Color(0x33FFFFFF)) else listOf(Color(0xF2FFFFFF), Color(0x40FFFFFF), Color(0xE6FFFFFF)),
-)
-
-/** Superficie de cristal. Sustituye a `Card`: el contenido aporta su propio padding. */
+/** Tarjeta sólida con borde fino (estilo Studio). Sustituye a `Card`: el contenido aporta su propio padding. */
 @Composable
-fun GlassCard(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(28.dp), content: @Composable ColumnScope.() -> Unit) {
-    val dark = LocalGlassDark.current
+fun GlassCard(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(12.dp), content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.clip(shape).background(glassFill(dark)).border(1.dp, glassStroke(dark), shape),
+        modifier.clip(shape).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outline, shape),
         content = content,
     )
 }
 
 @Composable
 fun GlassPill(modifier: Modifier = Modifier, selected: Boolean = false, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    val dark = LocalGlassDark.current
-    val shape = CircleShape
-    val bg = if (selected) Modifier.background(if (dark) Color(0x40FFFFFF) else Color(0xE6FFFFFF), shape) else Modifier
+    val shape = RoundedCornerShape(12.dp)
+    val bg = if (selected) Modifier.background(MaterialTheme.colorScheme.primaryContainer, shape) else Modifier
     val click = if (onClick != null) Modifier.clickable(remember { MutableInteractionSource() }, null) { onClick() } else Modifier
     Box(modifier.clip(shape).then(bg).then(click), contentAlignment = Alignment.Center) { content() }
 }
@@ -126,11 +103,10 @@ class TabItem(val key: String, val label: String, val glyph: String)
 /** Barra flotante inferior de cristal con selector "gota" (como en las capturas de referencia). */
 @Composable
 fun GlassTabBar(items: List<TabItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    val dark = LocalGlassDark.current
-    val shape = RoundedCornerShape(36.dp)
+    val shape = RoundedCornerShape(16.dp)
     Row(
-        modifier.clip(shape).background(if (dark) Color(0xCC1F1B30) else Color(0xD9FFFFFF)).background(glassFill(dark))
-            .border(1.dp, glassStroke(dark), shape).padding(6.dp),
+        modifier.clip(shape).background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape).padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEach { t ->
@@ -147,10 +123,10 @@ fun GlassTabBar(items: List<TabItem>, selected: String, onSelect: (String) -> Un
 }
 
 private fun toneOf(v: String): Color = when (v) {
-    "ACTIVE", "PUBLISHED", "PAID", "APPROVED", "RESOLVED", "SUCCESS", "SUCCEEDED" -> Color(0xFF2E9E6B)
-    "SUSPENDED", "VOID", "REJECTED", "OPEN", "SEV1", "SEV2", "FAILURE", "FAILED", "REVOKED" -> Color(0xFFD83A3A)
-    "TRIAL", "PAST_DUE", "ISSUED", "PENDING", "ACK", "INVESTIGATING", "SEV3", "REQUESTED", "PENDING_PAYMENT", "MANUAL_REQUIRED" -> Color(0xFFD08A00)
-    else -> Color(0xFF7A7690)
+    "ACTIVE", "PUBLISHED", "PAID", "APPROVED", "RESOLVED", "SUCCESS", "SUCCEEDED" -> Color(0xFF206B43)
+    "SUSPENDED", "VOID", "REJECTED", "OPEN", "SEV1", "SEV2", "FAILURE", "FAILED", "REVOKED" -> Color(0xFFB3261D)
+    "TRIAL", "PAST_DUE", "ISSUED", "PENDING", "ACK", "INVESTIGATING", "SEV3", "REQUESTED", "PENDING_PAYMENT", "MANUAL_REQUIRED" -> Color(0xFF7A5200)
+    else -> Color(0xFF555B64)
 }
 
 /** Etiqueta de estado con tono semántico. */
