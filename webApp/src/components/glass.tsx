@@ -349,16 +349,3 @@ export function Segmented<T extends string>({
         </div>
     );
 }
-
-/* ───────────── ambient background ───────────── */
-
-export function Ambient() {
-    return (
-        <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-            <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, var(--ambient-wash), transparent 60%)' }} />
-            <div className="absolute -left-40 -top-40 size-[640px] rounded-full blur-[140px]" style={{ background: 'var(--orb-1)' }} />
-            <div className="absolute -right-40 top-1/4 size-[560px] rounded-full blur-[140px]" style={{ background: 'var(--orb-2)' }} />
-            <div className="absolute bottom-[-200px] left-1/3 size-[560px] rounded-full blur-[150px]" style={{ background: 'var(--orb-3)' }} />
-        </div>
-    );
-}

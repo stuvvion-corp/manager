@@ -3,7 +3,7 @@ import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader, type Crumb } from '@/components/app-sidebar-header';
-import { Ambient } from '@/components/glass';
+import { Ambient } from '@/components/ambient';
 import { PageHeaderSlotProvider } from '@/components/page-header-slot';
 
 export default function AppSidebarLayout({ children, breadcrumbs = [] }: { children: ReactNode; breadcrumbs?: Crumb[] }) {
