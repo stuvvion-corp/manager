@@ -6,15 +6,15 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useApi } from '@/hooks/use-api';
-import { useProfile } from '@/hooks/use-profile';
 import { t } from '@/i18n';
+import { usePortal } from '@/layouts/portal-layout';
 import { api, errorMessage } from '@/lib/api';
 import { money, safeNavigate, type Invoice } from '@/lib/portal';
 
 /** Payments happen on the provider's hosted page (Nuvei/Stripe); this app never sees card data. */
 export default function PortalBilling() {
-    const profile = useProfile();
-    const org = profile.data?.organizationId ?? null;
+    const { profile, profileLoading, profileError, reloadProfile } = usePortal();
+    const org = profile?.organizationId ?? null;
     const invoices = useApi<{ items: Invoice[] }>(org ? `/api/v1/organizations/${org}/invoices` : null, { limit: 50 });
     const [busy, setBusy] = useState<string | null>(null);
     const [failure, setFailure] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export default function PortalBilling() {
         <>
             <PageHeader title={t('billingTitle')} description={t('billingHint')} />
             {failure && <Alert variant="destructive" role="alert">{failure}</Alert>}
-            <QueryState loading={profile.loading || invoices.loading} error={profile.error ?? invoices.error} onRetry={() => { profile.reload(); invoices.reload(); }}>
+            <QueryState loading={profileLoading || invoices.loading} error={profileError ?? invoices.error} onRetry={() => { reloadProfile(); invoices.reload(); }}>
                 {invoices.data && invoices.data.items.length === 0 && <p className="text-sm text-muted-foreground">{t('billingEmpty')}</p>}
                 <div className="space-y-3">
                     {(invoices.data?.items ?? []).map((inv) => (
