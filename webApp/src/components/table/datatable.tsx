@@ -45,7 +45,7 @@ export function DataTable<TData, TValue>({ columns, data, meta, emptyState }: Da
                                 <TableHead
                                     key={header.id}
                                     className={cn(
-                                        'px-6 py-4 font-black text-brand-gray uppercase text-[10px] tracking-widest',
+                                        'px-4 py-3.5 font-semibold text-brand-gray uppercase text-[10.5px] tracking-wider xl:px-6',
                                         header.column.columnDef.meta?.className,
                                     )}
                                 >
@@ -60,11 +60,11 @@ export function DataTable<TData, TValue>({ columns, data, meta, emptyState }: Da
                 <TableBody className="**:data-[slot=table-cell]:first:w-8">
                     {table.getRowModel().rows?.length ? (
                         table.getRowModel().rows.map((row) => (
-                            <TableRow key={row.id} className="transition-colors hover:bg-muted/10 group">
+                            <TableRow key={row.id} className="transition-colors group">
                                 {row.getVisibleCells().map((cell) => (
                                     <TableCell
                                         key={cell.id}
-                                        className={cn('px-5 py-4', cell.column.columnDef.meta?.className)}
+                                        className={cn('px-4 py-3.5 xl:px-5', cell.column.columnDef.meta?.className)}
                                     >
                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                     </TableCell>

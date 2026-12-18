@@ -32,12 +32,12 @@ function Preview() {
     );
 }
 
-/** Split sign-in: form on the left, product preview on the right. Always graphite (the brand's dark surface). */
+/** Split sign-in: form on the left, product preview on the right. Follows the active theme (light glass by default). */
 export default function AuthSplitLayout({ title, description, children }: { title: string; description: string; children: ReactNode }) {
     return (
-        <div className="dark min-h-dvh bg-background p-3 text-foreground sm:p-5">
+        <div className="min-h-dvh p-3 text-foreground sm:p-5">
             <div className="mx-auto grid min-h-[calc(100dvh-1.5rem)] max-w-[1440px] gap-5 sm:min-h-[calc(100dvh-2.5rem)] lg:grid-cols-2">
-                <main className="flex flex-col px-3 py-4 sm:px-10">
+                <main className="glass flex flex-col px-4 py-4 sm:px-10">
                     <header className="flex h-20 items-center justify-center sm:justify-between">
                         <Link to="/" className="flex items-center">
                             <AppLogo />
