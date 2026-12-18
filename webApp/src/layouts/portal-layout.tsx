@@ -43,7 +43,7 @@ export default function PortalLayout() {
     return (
         <TooltipProvider delayDuration={150}>
             <div className="flex min-h-dvh bg-background">
-                <aside className="sticky top-0 hidden h-dvh w-[4.25rem] shrink-0 flex-col items-center gap-2 border-r border-border bg-sidebar py-3 md:flex" aria-label="Portal">
+                <aside className="sticky top-0 hidden h-dvh w-[4.25rem] shrink-0 flex-col items-center gap-2 border-r border-border bg-card py-3 md:flex" aria-label="Portal">
                     <Link to="/portal" className="mb-3 grid size-10 place-items-center" aria-label="STUVVION">
                         <img src="/brand/stuvvion_icon.svg" alt="" className="size-8 dark:hidden" />
                         <img src="/brand/stuvvion_icon_dark.svg" alt="" className="hidden size-8 dark:block" />
