@@ -6,7 +6,7 @@ const mq = () => window.matchMedia('(prefers-color-scheme: dark)');
 
 function stored(): Appearance {
   try { const v = localStorage.getItem(KEY); if (v === 'light' || v === 'dark' || v === 'system') return v; } catch { /* sin storage */ }
-  return 'dark';
+  return 'light'; // el sistema de diseño parte del modo claro (glass suave); el oscuro queda a elección
 }
 const apply = (a: Appearance) => document.documentElement.classList.toggle('dark', a === 'dark' || (a === 'system' && mq().matches));
 

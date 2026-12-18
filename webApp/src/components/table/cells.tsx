@@ -9,4 +9,4 @@ export function NameCell({ title, subtitle }: { title: string; subtitle?: string
     );
 }
 export const Muted = ({ children }: { children: ReactNode }) => <span className="text-sm text-muted-foreground">{children}</span>;
-export const Actions = ({ children }: { children: ReactNode }) => <div className="flex justify-end gap-2 whitespace-nowrap">{children}</div>;
+export const Actions = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap justify-end gap-2 whitespace-nowrap">{children}</div>;
