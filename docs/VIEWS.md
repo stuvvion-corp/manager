@@ -26,11 +26,17 @@ Login, MFA, recuperación y restablecimiento de contraseña, registro y verifica
 ## Portal de cliente
 | Vista | Web `pages/portal` | Android `customer/CustomerScreens` | iOS `CustomerViews` |
 |---|---|---|---|
-| Mis aplicaciones (abrir con SSO) | `apps` ✔ | ✔ | ✔ |
+| Inicio: perfil, organización y mis apps (abrir con SSO) | `apps` ✔ | ✔ (sin rediseño) | ✔ (sin rediseño) |
 | Planes | `plans` ✔ | ✔ | ✔ |
 | Facturas y pago alojado | `billing` ✔ | ✔ | ✔ |
-| Equipo | `team` ✔ | ✔ | ✔ |
+| Gestión de usuarios (solo OWNER): usuarios con búsqueda/filtros/detalle, roles; grupos *próximamente* | `team` ✔ | ✔ (lista simple) | ✔ (lista simple) |
 | Cuenta | `account` ✔ | ✔ | ✔ |
+
+Web: el portal usa un shell tipo centro de administración (riel de iconos ≥ md, barra inferior en móvil, menú de persona).
+Capturas en `docs/screenshots/portal-users/`.
+
+**Pendiente en Management para completar Gestión de usuarios:** cambiar rol, deshabilitar/reactivar, quitar miembro y
+reenviar invitación (`/api/v1/tenant/members/{id}`), y el dominio de grupos. Hoy solo existen `GET` y `POST /api/v1/tenant/members`.
 
 ## Fuera de alcance (backend sin UI todavía)
 Tarifas (`PUT billing/rates`), detalle de factura, edición de entitlements, planes privados Enterprise, panel de StuvCommerce (se hará en un módulo propio; no forma parte de esta entrega).

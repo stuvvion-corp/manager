@@ -1,10 +1,13 @@
 // Contracts of the customer-portal endpoints (mirror of sharedLogic CustomerModels). Amounts are in minor units.
-export type TenantProfile = { userId: string; email: string; displayName: string; role: string; emailVerified: boolean; organizationId: string; organizationSlug: string; organizationName: string };
+export type TenantProfile = { userId: string; email: string; displayName: string; role: string; emailVerified: boolean; organizationId: string; organizationSlug: string; organizationName: string; lastLoginAt?: string | null };
 export type TenantSubscription = { subscriptionId: string; planVersionId: string; status: string; periodEnd?: string | null; cancelAtPeriodEnd?: boolean };
 export type TenantApp = { appKey: string; name: string; kind: string; subscription?: TenantSubscription | null; launchable: boolean };
 export type PlanPrice = { currency: string; amountMinor: number; chargeType: string; period?: string | null };
 export type PublishedPlan = { planId: string; appKey: string; planKey: string; name: string; versionId: string; price: PlanPrice };
-export type TenantMember = { id: string; email: string; displayName: string; role: string; enabled: boolean; invitationPending: boolean };
+export type TenantMember = { id: string; email: string; displayName: string; role: string; enabled: boolean; emailVerified?: boolean; invitationPending: boolean; createdAt?: string };
+/** Roles of a customer organization (management `TenantRole`). */
+export type TenantRole = 'OWNER' | 'MEMBER';
+export const isOwner = (p: { role: string } | null | undefined) => p?.role === 'OWNER';
 export type Invoice = { id: string; organizationId: string; period: string; status: string; currency: string; totalMinor: number };
 
 export function money(minor: number, currency: string): string {

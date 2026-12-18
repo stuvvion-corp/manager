@@ -10,6 +10,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useSession } from '@/hooks/use-session';
 import { signOutEverywhere } from '@/lib/sso';
+import { initials } from '@/components/shared/user-avatar';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -29,12 +30,6 @@ function resolveDisplayName(snap: unknown): string {
         (username && !UUID_RE.test(username) ? username : '') ||
         ''
     );
-}
-
-function initials(name: string): string {
-    const parts = name.split(/[\s._-]+/).filter(Boolean);
-    if (parts.length === 0) return '?';
-    return (parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
 export function NavUser() {
