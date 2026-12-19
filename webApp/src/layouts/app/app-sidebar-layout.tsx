@@ -15,7 +15,7 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: { child
             <AppContent variant="sidebar" className="no-scrollbar relative isolate overflow-x-clip bg-transparent!">
                 <PageHeaderSlotProvider>
                     <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                    <div className="mx-auto flex w-full flex-1 flex-col gap-6 p-4 sm:p-6">{children}</div>
+                    <div className="flex w-full flex-1 flex-col gap-6 p-4 sm:p-6">{children}</div>
                 </PageHeaderSlotProvider>
             </AppContent>
         </AppShell>

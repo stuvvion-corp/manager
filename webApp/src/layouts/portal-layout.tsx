@@ -85,7 +85,7 @@ export default function PortalLayout() {
                         </DropdownMenu>
                     </header>
 
-                    <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 pb-24 sm:p-6 sm:pb-24 md:pb-8">
+                    <main className="w-full flex-1 space-y-6 p-4 pb-24 sm:p-6 sm:pb-24 md:pb-8">
                         <Outlet context={ctx} />
                     </main>
                 </div>
