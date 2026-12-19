@@ -71,18 +71,7 @@ export default function PortalPlans() {
     const [done, setDone] = useState(false);
     const canChange = isOwner(profile);
 
-    if (!appKey) {
-        return (
-            <>
-                <PageHeader title={t('plansTitle')} description={t('pickAppForPlans')} />
-                <QueryState loading={apps.loading} error={apps.error} onRetry={apps.reload}>
-                    <div className="flex flex-wrap gap-2">
-                        {(apps.data ?? []).map((a) => <Button key={a.appKey} variant="outline" size="sm" asChild><Link to={`/portal/plans?app=${a.appKey}`}>{a.name}</Link></Button>)}
-                    </div>
-                </QueryState>
-            </>
-        );
-    }
+    if (!appKey) return <SubscriptionsOverview apps={apps.data ?? []} loading={apps.loading} error={apps.error} reload={apps.reload} />;
 
     return (
         <div className="space-y-6">
@@ -222,5 +211,78 @@ function ChangePlanDialog({ from, to, grants, periodEnd, hasSubscription, appKey
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+    );
+}
+
+/** Entry of "Plans": one row per app with its ACTIVE plan (name, price, renewal) and a clear action; apps without a plan offer to contract one. */
+function SubscriptionsOverview({ apps, loading, error, reload }: { apps: TenantApp[]; loading: boolean; error: string | null; reload: () => void }) {
+    const contracted = apps.filter((a) => a.subscription);
+    const others = apps.filter((a) => !a.subscription);
+    const [plans, setPlans] = useState<Record<string, PublishedPlan[]>>({});
+    useEffect(() => {
+        let live = true;
+        void Promise.allSettled(contracted.map((a) => api.get<{ items: PublishedPlan[] }>('/api/v1/plans', { app: a.appKey, limit: 50 }))).then((rs) => {
+            if (!live) return;
+            const m: Record<string, PublishedPlan[]> = {};
+            rs.forEach((r, i) => { if (r.status === 'fulfilled') m[contracted[i].appKey] = r.value.items; });
+            setPlans(m);
+        });
+        return () => { live = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [apps]);
+
+    return (
+        <div className="space-y-6">
+            <PageHeader title={t('plansTitle')} description={t('subscriptionsHint')} />
+            <QueryState loading={loading} error={error} onRetry={reload}>
+                <section className="space-y-3">
+                    <h2 className="text-lg font-semibold">{t('activeSubscriptions')}</h2>
+                    {contracted.length === 0 && <p className="text-sm text-muted-foreground">{t('noSubscriptions')}</p>}
+                    <ul className="space-y-3">
+                        {contracted.map((a) => {
+                            const sub = a.subscription!;
+                            const plan = (plans[a.appKey] ?? []).find((p) => p.versionId === sub.planVersionId);
+                            const next = (plans[a.appKey] ?? []).find((p) => p.versionId === sub.pendingPlanVersionId);
+                            return (
+                                <li key={a.appKey} className="grid items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-card p-4 sm:p-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-base font-bold uppercase text-primary-foreground">{a.name.slice(0, 1)}</span>
+                                        <div className="min-w-0"><p className="line-clamp-2 font-semibold" title={a.name}>{a.name}</p><StatusBadge value={sub.status} /></div>
+                                    </div>
+                                    <div className="space-y-1 text-sm">
+                                        <p className="text-xs text-muted-foreground">{t('currentPlan')}</p>
+                                        <p className="font-medium">{plan?.name ?? '—'}</p>
+                                        {plan && <p className="text-muted-foreground">{priceOf(plan)} {periodOf(plan)}</p>}
+                                    </div>
+                                    <div className="space-y-1 text-sm">
+                                        <p className="text-xs text-muted-foreground">{t('periodEnd')}</p>
+                                        <p className="font-medium">{sub.periodEnd ? new Date(sub.periodEnd).toLocaleDateString() : '—'}</p>
+                                        {next && <p className="text-xs text-warning">{t('scheduledChange', { name: next.name, date: sub.periodEnd ? new Date(sub.periodEnd).toLocaleDateString() : '—' })}</p>}
+                                        {sub.cancelAtPeriodEnd && <p className="text-xs text-warning">{t('cancelAtPeriodEnd')}</p>}
+                                    </div>
+                                    <div className="flex md:justify-end"><Button variant="outline" className="min-w-32" asChild><Link to={`/portal/plans?app=${a.appKey}`}>{t('changePlan')}</Link></Button></div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+                {others.length > 0 && (
+                    <section className="space-y-3">
+                        <h2 className="text-lg font-semibold">{t('availableApps')}</h2>
+                        <ul className="space-y-3">
+                            {others.map((a) => (
+                                <li key={a.appKey} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-card p-4 sm:p-5">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted text-base font-bold uppercase text-muted-foreground">{a.name.slice(0, 1)}</span>
+                                        <div className="min-w-0"><p className="font-semibold" title={a.name}>{a.name}</p><p className="text-xs text-muted-foreground">{t('notContracted')}</p></div>
+                                    </div>
+                                    <Button asChild><Link to={`/portal/plans?app=${a.appKey}`}>{t('viewPlans')}</Link></Button>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+            </QueryState>
+        </div>
     );
 }
