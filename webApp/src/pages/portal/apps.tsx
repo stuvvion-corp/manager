@@ -95,7 +95,8 @@ export default function PortalApps() {
                                             <p className="font-medium">{app.subscription?.periodEnd ? new Date(app.subscription.periodEnd).toLocaleDateString() : '—'}</p>
                                             {app.subscription?.cancelAtPeriodEnd && <p className="text-xs text-warning">{t('cancelAtPeriodEnd')}</p>}
                                         </div>
-                                        <div className="flex md:justify-end">
+                                        <div className="flex flex-wrap gap-2 md:justify-end">
+                                            {app.subscription && <Button variant="ghost" asChild><Link to={`/portal/plans?app=${app.appKey}`}>{t('changePlan')}</Link></Button>}
                                             {app.launchable
                                                 ? <Button className="min-w-32" disabled={busy !== null} onClick={() => launch(app.appKey)}>{busy === app.appKey ? t('opening') : t('open')}</Button>
                                                 : <Button variant="outline" className="min-w-32" asChild><Link to={`/portal/plans?app=${app.appKey}`}>{t('choosePlan')}</Link></Button>}
