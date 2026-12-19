@@ -46,7 +46,7 @@ export function NavUser() {
                 <DropdownMenu>
                     <SidebarMenuButton asChild size="lg" className="data-[state=open]:bg-sidebar-accent">
                         <DropdownMenuTrigger>
-                            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[color-mix(in_oklch,var(--primary),#f472b6_55%)] text-xs font-semibold uppercase text-primary-foreground">{initials(name)}</div>
+                            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold uppercase text-primary-foreground">{initials(name)}</div>
                             <div className="grid flex-1 text-left text-sm leading-tight">
                                 <span className="truncate font-medium">{name}</span>
                                 <span className="truncate text-xs text-muted-foreground">{roleLabels.join(', ') || 'Sin roles'}</span>
