@@ -13,7 +13,7 @@ export default function Register() {
     const [password, setPassword] = useState('');
     const [terms, setTerms] = useState(false);
     return (
-        <AuthLayout title={t('registerTitle')} description={t('registerHint')}>
+        <AuthLayout tab="register" title={t('registerTitle')} description={t('registerHint')}>
             <AuthForm
                 submitLabel={t('registerAction')}
                 canSubmit={org.trim() !== '' && name.trim() !== '' && email.trim() !== '' && password.length >= 12 && terms}
