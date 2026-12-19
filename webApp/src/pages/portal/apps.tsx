@@ -79,21 +79,26 @@ export default function PortalApps() {
                         {failure && <Alert variant="destructive" role="alert">{failure}</Alert>}
                         <QueryState loading={loading} error={error} onRetry={reload}>
                             {apps.length === 0 && <p className="text-sm text-muted-foreground">{t('appsEmpty')}</p>}
-                            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+                            <ul className="space-y-3">
                                 {sorted.map((app) => (
-                                    <li key={app.appKey} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap">
-                                        <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl text-sm font-bold uppercase', app.launchable ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{app.name.slice(0, 1)}</span>
-                                        <div className="min-w-0 flex-1 basis-48">
-                                            <p className="line-clamp-2 font-medium sm:truncate" title={app.name}>{app.name}</p>
-                                            <p className="truncate text-xs text-muted-foreground">
-                                                {app.subscription?.periodEnd ? `${t('periodEnd')}: ${new Date(app.subscription.periodEnd).toLocaleDateString()}` : app.appKey}
-                                            </p>
+                                    <li key={app.appKey} className="grid items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-card p-4 sm:p-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
+                                        <div className="flex min-w-0 items-center gap-4">
+                                            <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl text-base font-bold uppercase', app.launchable ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{app.name.slice(0, 1)}</span>
+                                            <div className="min-w-0 space-y-1">
+                                                <p className="line-clamp-2 font-semibold" title={app.name}>{app.name}</p>
+                                                <p className="truncate font-mono text-xs text-muted-foreground">{app.appKey}</p>
+                                                <div>{app.subscription ? <StatusBadge value={app.subscription.status} /> : <span className="text-xs text-muted-foreground">{t('notContracted')}</span>}</div>
+                                            </div>
                                         </div>
-                                        <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
-                                            {app.subscription ? <StatusBadge value={app.subscription.status} /> : <span className="text-xs text-muted-foreground">{t('notContracted')}</span>}
+                                        <div className="min-w-0 space-y-1 text-sm">
+                                            <p className="text-xs text-muted-foreground">{t('periodEnd')}</p>
+                                            <p className="font-medium">{app.subscription?.periodEnd ? new Date(app.subscription.periodEnd).toLocaleDateString() : '—'}</p>
+                                            {app.subscription?.cancelAtPeriodEnd && <p className="text-xs text-warning">{t('cancelAtPeriodEnd')}</p>}
+                                        </div>
+                                        <div className="flex md:justify-end">
                                             {app.launchable
-                                                ? <Button size="sm" className="min-w-28" disabled={busy !== null} onClick={() => launch(app.appKey)}>{busy === app.appKey ? t('opening') : t('open')}</Button>
-                                                : <Button size="sm" variant="outline" className="min-w-28" asChild><Link to={`/portal/plans?app=${app.appKey}`}>{t('choosePlan')}</Link></Button>}
+                                                ? <Button className="min-w-32" disabled={busy !== null} onClick={() => launch(app.appKey)}>{busy === app.appKey ? t('opening') : t('open')}</Button>
+                                                : <Button variant="outline" className="min-w-32" asChild><Link to={`/portal/plans?app=${app.appKey}`}>{t('choosePlan')}</Link></Button>}
                                         </div>
                                     </li>
                                 ))}
