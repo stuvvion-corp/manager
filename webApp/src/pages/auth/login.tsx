@@ -33,7 +33,6 @@ export default function Login() {
             </AuthForm>
             <p className="text-sm text-muted-foreground">
                 <Link to="/forgot-password" className="underline underline-offset-4">{t('forgotPassword')}</Link>
-                {' · '}<Link to="/register" className="underline underline-offset-4">{t('createAccount')}</Link>
             </p>
         </AuthLayout>
     );

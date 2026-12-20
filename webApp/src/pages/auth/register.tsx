@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AuthForm, BackToLogin, FormField } from '@/components/auth-parts';
+import { AuthForm, FormField } from '@/components/auth-parts';
 import { t } from '@/i18n';
 import AuthLayout from '@/layouts/auth-layout';
 import { publicCall, session } from '@/lib/session';
@@ -30,7 +30,6 @@ export default function Register() {
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />{t('acceptTerms')}</label>
             </AuthForm>
             <p className="text-center text-sm text-muted-foreground"><Link to="/verify-email" className="underline underline-offset-4">{t('verifyTitle')}</Link></p>
-            <BackToLogin />
         </AuthLayout>
     );
 }
