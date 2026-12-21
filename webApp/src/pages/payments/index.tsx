@@ -57,6 +57,7 @@ export default function Payments() {
     const list = usePagedList<Payment>('api/v1/platform/payments', f);
     const [sel, setSel] = useState<Payment | null>(null);
     const [dlg, setDlg] = useState<Dlg>(null);
+    const [refundsKey, setRefundsKey] = useState(0);
     const [rf, setRf] = useState({ amount: '', reason: '', approvalId: '' });
     const [recon, setRecon] = useState<ReconcileResult | null>(null);
 
@@ -97,7 +98,7 @@ export default function Payments() {
                             <p><span className="text-muted-foreground">Creado: </span>{dateTime(sel.createdAt)}</p>
                             <p><span className="text-muted-foreground">Liquidado: </span>{dateTime(sel.settledAt)}</p>
                         </div>
-                        <Refunds payment={sel} canRefund={canRefund} onRefund={() => { setRf({ amount: '', reason: '', approvalId: '' }); setDlg({ kind: 'refund', p: sel }); }} />
+                        <Refunds key={`${sel.id}-${refundsKey}`} payment={sel} canRefund={canRefund} onRefund={() => { setRf({ amount: '', reason: '', approvalId: '' }); setDlg({ kind: 'refund', p: sel }); }} />
                     </div>}
                 </SheetContent>
             </Sheet>
@@ -107,7 +108,8 @@ export default function Payments() {
                 onSubmit={async () => {
                     if (dlg?.kind !== 'refund') return;
                     await api.post(`api/v1/platform/payments/${dlg.p.id}/refunds`, { amountMinor: dlg.p.amountMinor, reason: rf.reason, requestKey: crypto.randomUUID(), approvalId: rf.approvalId });
-                    setSel({ ...dlg.p });
+                    setRefundsKey((k) => k + 1); // vuelve a montar la lista (skeleton mientras carga) para que el reembolso aparezca al instante
+                    void list.reload();
                 }}>
                 <Field label="Monto a reembolsar (total del pago)"><Input readOnly disabled value={dlg?.kind === 'refund' ? money(dlg.p.amountMinor, dlg.p.currency) : ''} /></Field>
                 <Field label="Motivo"><Textarea value={rf.reason} onChange={(e) => setRf({ ...rf, reason: e.target.value })} /></Field>
