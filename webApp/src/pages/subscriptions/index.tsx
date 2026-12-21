@@ -18,7 +18,7 @@ import { api } from '@/lib/api';
 import { date } from '@/lib/format';
 import type { Organization, Page, Subscription } from '@/lib/types';
 
-type Kind = 'assign' | 'change' | 'suspend' | 'cancel' | 'reactivate';
+type Kind = 'assign' | 'change' | 'suspend' | 'cancel' | 'reactivate' | 'activate';
 type Row = { org: Organization; subs: Subscription[]; main: Subscription | null };
 type Filter = 'all' | 'with' | 'without';
 
@@ -71,7 +71,7 @@ export default function Subscriptions() {
     const shown = rows.filter((r) => filter === 'all' || (filter === 'with' ? r.main !== null : r.main === null));
     const withPlan = rows.filter((r) => r.main && LIVE.includes(r.main.status)).length;
 
-    const act = async (path: 'cancel' | 'reactivate') => {
+    const act = async (path: 'cancel' | 'reactivate' | 'activate') => {
         if (!sub) return;
         await api.post(`api/v1/platform/organizations/${sub.organizationId}/subscriptions/${sub.id}/${path}`, { expectedVersion: sub.version });
         reload();
@@ -95,6 +95,7 @@ export default function Subscriptions() {
                         {(!s || s.status === 'CANCELED') && <Button size="sm" onClick={() => open('assign')}><Plus />Asignar plan</Button>}
                         {s && s.status !== 'CANCELED' && s.status !== 'SUSPENDED' && <Button size="sm" variant="outline" onClick={() => open('change')}>Cambiar plan</Button>}
                         {s && ['TRIAL', 'ACTIVE', 'PAST_DUE'].includes(s.status) && <Button size="sm" variant="outline" onClick={() => open('suspend')}>Suspender</Button>}
+                        {s && ['TRIAL', 'PAST_DUE'].includes(s.status) && <Button size="sm" onClick={() => open('activate')}>Activar</Button>}
                         {s?.status === 'SUSPENDED' && <Button size="sm" variant="outline" onClick={() => open('reactivate')}>Reactivar</Button>}
                         {s && s.status !== 'CANCELED' && <Button size="sm" variant="destructive" onClick={() => open('cancel')}>Cancelar</Button>}
                     </Actions>
@@ -134,6 +135,10 @@ export default function Subscriptions() {
             <ConfirmDialog
                 open={dialog?.kind === 'cancel'} onOpenChange={(o) => !o && close()} title="Cancelar suscripción" destructive confirmLabel="Cancelar suscripción"
                 description={`Se cancelará la suscripción de ${sub?.appKey}. La operación queda registrada en auditoría.`} onConfirm={() => act('cancel')}
+            />
+            <ConfirmDialog
+                open={dialog?.kind === 'activate'} onOpenChange={(o) => !o && close()} title="Activar suscripción" confirmLabel="Activar"
+                description={`La suscripción de ${sub?.appKey} pasará de prueba a activa y se podrá facturar. La operación queda registrada en auditoría.`} onConfirm={() => act('activate')}
             />
             <ConfirmDialog
                 open={dialog?.kind === 'reactivate'} onOpenChange={(o) => !o && close()} title="Reactivar suscripción" confirmLabel="Reactivar"
