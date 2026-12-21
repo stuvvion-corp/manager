@@ -5,15 +5,24 @@ import { api } from '@/lib/api';
 import { currentPeriod } from '@/lib/format';
 import type { Invoice, RunResult } from '@/lib/types';
 
-export function RunDialog({ open, onOpenChange, onResult }: { open: boolean; onOpenChange: (o: boolean) => void; onResult: (r: RunResult) => void }) {
+export function RunDialog({ open, onOpenChange, onResult, orgId }: { open: boolean; onOpenChange: (o: boolean) => void; onResult: (r: RunResult) => void; orgId: string }) {
   const [period, setPeriod] = useState(currentPeriod());
+  const [advance, setAdvance] = useState(false);
   return (
     <FormDialog
-      open={open} onOpenChange={onOpenChange} title="Ejecutar facturación" submitLabel="Ejecutar" canSubmit={/^\d{4}-\d{2}$/.test(period)}
+      open={open} onOpenChange={onOpenChange} title="Ejecutar facturación" submitLabel="Ejecutar" canSubmit={/^\d{4}-\d{2}$/.test(period) && (!advance || !!orgId)}
       description="Genera borradores de factura para el período. Es idempotente: las facturas existentes se omiten."
-      onSubmit={async () => { onResult(await api.post<RunResult>('api/v1/platform/billing/runs', {}, { period })); }}
+      onSubmit={async () => { onResult(await api.post<RunResult>('api/v1/platform/billing/runs', {}, advance ? { period, advance: 'true', organizationId: orgId } : { period })); }}
     >
       <Field label="Período"><Input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} /></Field>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1" checked={advance} onChange={(e) => setAdvance(e.target.checked)} />
+        <span>
+          Factura anticipada del período en curso (solo el cliente seleccionado arriba).
+          <span className="block text-muted-foreground">Incluye solo la cuota del plan, sin consumo. Después de generarla, emítela para que el cliente vea «Pagar ahora».</span>
+        </span>
+      </label>
+      {advance && !orgId && <p className="text-sm text-destructive">Selecciona un cliente en el selector de la página.</p>}
     </FormDialog>
   );
 }
