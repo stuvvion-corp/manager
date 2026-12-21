@@ -106,10 +106,10 @@ export default function Payments() {
                 description="Requiere una aprobación «payment.refund» previa (otro administrador)."
                 onSubmit={async () => {
                     if (dlg?.kind !== 'refund') return;
-                    await api.post(`api/v1/platform/payments/${dlg.p.id}/refunds`, { amountMinor: rf.amount ? Math.round(Number(rf.amount) * 100) : null, reason: rf.reason, requestKey: crypto.randomUUID(), approvalId: rf.approvalId });
+                    await api.post(`api/v1/platform/payments/${dlg.p.id}/refunds`, { amountMinor: dlg.p.amountMinor, reason: rf.reason, requestKey: crypto.randomUUID(), approvalId: rf.approvalId });
                     setSel({ ...dlg.p });
                 }}>
-                <Field label="Monto (vacío = total)"><Input type="number" step="0.01" min="0" value={rf.amount} onChange={(e) => setRf({ ...rf, amount: e.target.value })} /></Field>
+                <Field label="Monto a reembolsar (total del pago)"><Input readOnly disabled value={dlg?.kind === 'refund' ? money(dlg.p.amountMinor, dlg.p.currency) : ''} /></Field>
                 <Field label="Motivo"><Textarea value={rf.reason} onChange={(e) => setRf({ ...rf, reason: e.target.value })} /></Field>
                 <Field label="Aprobación"><ApprovalPicker value={rf.approvalId} onChange={(id) => setRf({ ...rf, approvalId: id })} action="payment.refund" targetType="payment" targetId={dlg?.kind === 'refund' ? dlg.p.id : ''} reason={rf.reason} /></Field>
             </FormDialog>
