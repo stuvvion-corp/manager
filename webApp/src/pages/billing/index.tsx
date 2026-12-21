@@ -97,7 +97,7 @@ export default function Billing() {
                 </CardContent>
             </Card>
 
-            <RunDialog open={dialog?.kind === 'run'} onOpenChange={(o) => !o && close()} onResult={(r) => { setRun(r); void list.reload(); void recon.reload(); }} />
+            <RunDialog orgId={orgId} open={dialog?.kind === 'run'} onOpenChange={(o) => !o && close()} onResult={(r) => { setRun(r); void list.reload(); void recon.reload(); }} />
             <VoidDialog invoice={inv} open={dialog?.kind === 'void'} onOpenChange={(o) => !o && close()} onDone={() => void list.reload()} />
             <ConfirmDialog open={dialog?.kind === 'issue'} onOpenChange={(o) => !o && close()} title="Emitir factura" confirmLabel="Emitir"
                 description={`Se emitirá la factura de ${inv?.period}. Dejará de ser un borrador.`} onConfirm={() => transition('issue')} />
