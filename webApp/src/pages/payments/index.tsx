@@ -1,6 +1,6 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { RefreshCw } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ApprovalPicker } from '@/components/shared/pickers';
 import { Field, FormDialog } from '@/components/shared/form-dialog';
 import { NativeSelect } from '@/components/shared/native-select';
@@ -22,6 +22,9 @@ import { api } from '@/lib/api';
 import { dateTime, money } from '@/lib/format';
 import type { Payment, ReconcileResult, Refund } from '@/lib/types';
 
+/** Estado a mostrar: el reembolso es un hecho aparte, el cobro conserva SUCCEEDED. */
+const shownStatus = (p: Payment) => p.status !== 'SUCCEEDED' || !p.refundedMinor ? p.status : p.refundedMinor >= p.amountMinor ? 'REFUNDED' : 'PARTIAL_REFUND';
+
 type Dlg = { kind: 'refund'; p: Payment } | { kind: 'manual'; r: Refund } | null;
 
 function Refunds({ payment, canRefund, onRefund }: { payment: Payment; canRefund: boolean; onRefund: () => void }) {
@@ -31,7 +34,7 @@ function Refunds({ payment, canRefund, onRefund }: { payment: Payment; canRefund
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Reembolsos</h3>
-                {canRefund && payment.status === 'SUCCEEDED' && <Button size="sm" onClick={onRefund}>Reembolsar</Button>}</div>
+                {canRefund && payment.status === 'SUCCEEDED' && !((payment.refundedMinor ?? 0) >= payment.amountMinor) && <Button size="sm" onClick={onRefund}>Reembolsar</Button>}</div>
             <QueryState loading={list.loading} error={list.error} onRetry={list.reload}>
                 {(list.data ?? []).length === 0 ? <Muted>Sin reembolsos.</Muted> : (list.data ?? []).map((r) => (
                     <div key={r.id} className="glass-inset space-y-1 p-3 text-sm">
@@ -57,13 +60,15 @@ export default function Payments() {
     const list = usePagedList<Payment>('api/v1/platform/payments', f);
     const [sel, setSel] = useState<Payment | null>(null);
     const [dlg, setDlg] = useState<Dlg>(null);
+    // El drawer muestra la fila fresca de la lista (tras reembolsar se recarga y pasa a «Reembolsado» sin cerrar el drawer).
+    useEffect(() => { setSel((s) => (s ? list.items.find((x) => x.id === s.id) ?? s : s)); }, [list.items]);
     const [refundsKey, setRefundsKey] = useState(0);
     const [rf, setRf] = useState({ amount: '', reason: '', approvalId: '' });
     const [recon, setRecon] = useState<ReconcileResult | null>(null);
 
     const columns = useMemo<ColumnDef<Payment>[]>(() => [
         { id: 'a', header: 'Pago', cell: ({ row }) => <div><div className="font-medium">{money(row.original.amountMinor, row.original.currency)}</div><div className="text-xs text-muted-foreground">{row.original.purpose} · {row.original.provider}</div></div> },
-        { id: 's', header: 'Estado', cell: ({ row }) => <StatusBadge value={row.original.status} /> },
+        { id: 's', header: 'Estado', cell: ({ row }) => <StatusBadge value={shownStatus(row.original)} /> },
         { id: 'o', header: 'Cliente', cell: ({ row }) => <span className="font-mono text-xs">{row.original.organizationId.slice(0, 8)}</span>, meta: { className: 'hidden lg:table-cell' } },
         { id: 'c', header: 'Creado', cell: ({ row }) => <Muted>{dateTime(row.original.createdAt)}</Muted>, meta: { className: 'hidden md:table-cell' } },
         { id: 'x', header: '', cell: ({ row }) => <Actions><Button size="sm" variant="outline" onClick={() => setSel(row.original)}>Detalle</Button></Actions> },
@@ -93,7 +98,7 @@ export default function Payments() {
                     <SheetHeader className="p-0"><SheetTitle>{sel && money(sel.amountMinor, sel.currency)}</SheetTitle><SheetDescription>{sel?.purpose} · {sel?.provider}</SheetDescription></SheetHeader>
                     {sel && <div className="space-y-4 py-4 text-sm">
                         <div className="space-y-1.5">
-                            <p><StatusBadge value={sel.status} /></p>
+                            <p><StatusBadge value={shownStatus(sel)} /></p>
                             <p><span className="text-muted-foreground">Referencia pasarela: </span><span className="font-mono text-xs">{sel.providerReference ?? '—'}</span></p>
                             <p><span className="text-muted-foreground">Creado: </span>{dateTime(sel.createdAt)}</p>
                             <p><span className="text-muted-foreground">Liquidado: </span>{dateTime(sel.settledAt)}</p>

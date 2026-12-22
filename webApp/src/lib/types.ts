@@ -81,6 +81,8 @@ export type IntegrationInstall = {
 export type Payment = {
   id: string; provider: 'STRIPE' | 'NUVEI' | string; purpose: string; referenceId: string; organizationId: string; amountMinor: number; currency: string;
   status: 'PENDING' | 'SUCCEEDED' | 'EXPIRED' | 'CANCELLED' | string; providerReference: string | null; createdAt: string; settledAt: string | null; notifiedAt: string | null;
+  /** Importe ya reembolsado con éxito; el estado del cobro sigue siendo SUCCEEDED. */
+  refundedMinor?: number;
 };
 export type Refund = {
   id: string; paymentId: string; amountMinor: number; currency: string; reason: string; status: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'MANUAL_REQUIRED' | string;
