@@ -12,7 +12,8 @@ import { useApi } from '@/hooks/use-api';
 import { t } from '@/i18n';
 import { usePortal } from '@/layouts/portal-layout';
 import { api, errorMessage } from '@/lib/api';
-import { isOwner, money, type PlanGrant, type PublishedPlan, type TenantApp } from '@/lib/portal';
+import { PayInvoiceDrawer } from '@/components/portal/pay-invoice-drawer';
+import { clearIntent, isOwner, money, type Invoice, type PlanGrant, type PublishedPlan, type TenantApp } from '@/lib/portal';
 import { cn } from '@/lib/utils';
 
 type Period = 'MONTH' | 'YEAR';
@@ -70,6 +71,30 @@ export default function PortalPlans() {
     const [pick, setPick] = useState<PublishedPlan | null>(null);
     const [done, setDone] = useState(false);
     const canChange = isOwner(profile);
+    const [paying, setPaying] = useState<Invoice | null>(null);
+    const [payError, setPayError] = useState<string | null>(null);
+
+    // Plan chosen on the public site: once the plans are loaded, open its contract step (only for a first contract).
+    const wanted = params.get('plan');
+    const [intentUsed, setIntentUsed] = useState(false);
+    useEffect(() => {
+        if (intentUsed || !wanted || !canChange || apps.loading || plans.loading || sub) return;
+        const hit = items.find((p) => p.planKey === wanted);
+        if (hit) setPick(hit);
+        setIntentUsed(true);
+        clearIntent();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [wanted, items.length, apps.loading, plans.loading, sub, canChange]);
+
+    // A paid first contract starts PENDING_PAYMENT: get its first invoice and open the card drawer.
+    const startPayment = async (to: PublishedPlan) => {
+        setPayError(null);
+        try {
+            const r = await api.post<{ invoiceId: string; totalMinor: number; currency: string; period: string }>(`/api/v1/organizations/${profile?.organizationId}/apps/${appKey}/first-payment-invoice`, {});
+            setPaying({ id: r.invoiceId, organizationId: profile?.organizationId ?? '', period: r.period, status: 'ISSUED', currency: r.currency, totalMinor: r.totalMinor });
+        } catch (e) { setPayError(errorMessage(e)); }
+        void to;
+    };
 
     if (!appKey) return <SubscriptionsOverview apps={apps.data ?? []} loading={apps.loading} error={apps.error} reload={apps.reload} />;
 
@@ -80,6 +105,7 @@ export default function PortalPlans() {
                 <PageHeader title={t('plansFor', { app: app?.name ?? appKey })} description={t('plansHint')} />
             </div>
             {done && <Alert>{t('planChanged')}</Alert>}
+            {payError && <Alert variant="destructive">{payError}</Alert>}
             <QueryState loading={apps.loading || plans.loading} error={apps.error ?? plans.error} onRetry={() => { apps.reload(); plans.reload(); }}>
                 {sub && (
                     <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
@@ -153,9 +179,10 @@ export default function PortalPlans() {
             {pick && (
                 <ChangePlanDialog
                     from={current} to={pick} grants={grants} periodEnd={sub?.periodEnd ?? null} hasSubscription={!!sub} appKey={appKey}
-                    onClose={() => setPick(null)} onDone={() => { setDone(true); apps.reload(); plans.reload(); }}
+                    onClose={() => setPick(null)} onDone={() => { const first = !sub; setDone(true); apps.reload(); plans.reload(); if (first && pick.price.amountMinor > 0) void startPayment(pick); }}
                 />
             )}
+            <PayInvoiceDrawer invoice={paying} userId={profile?.organizationId ?? ''} email={profile?.email ?? ''} onClose={() => setPaying(null)} onPaid={() => { apps.reload(); plans.reload(); }} />
         </div>
     );
 }
