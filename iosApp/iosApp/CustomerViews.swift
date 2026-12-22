@@ -25,6 +25,20 @@ struct CuMember: Decodable, Identifiable {
 }
 struct CuInvoiceLine: Decodable { let description: String; let amountMinor: Int }
 struct CuInvoice: Decodable, Identifiable { let id: String; let period: String; let status: String; let currency: String; let totalMinor: Int; let lines: [CuInvoiceLine] }
+struct CuBillingProfile: Decodable { let idType: String; let idNumber: String; let legalName: String; let address: String; let email: String }
+struct CuBillingState: Decodable { let required: Bool; let profile: CuBillingProfile? }
+struct CuTaxDocument: Decodable {
+    let invoiceId: String; let status: String; let needsProfile: Bool; let sentTo: String?
+    var label: String {
+        if needsProfile { return "Waiting for your billing details" }
+        switch status {
+        case "AUTHORIZED": return sentTo.map { "Sent to \($0)" } ?? "Issued"
+        case "REJECTED": return "Under review"
+        case "CANCELLED", "VOID_REQUIRED", "VOIDED": return "Cancelled"
+        default: return "In progress"
+        }
+    }
+}
 struct CuCheckout: Decodable { let paymentId: String; let provider: String; let checkoutUrl: String }
 
 /// Customer portal: contract plans, open the contracted apps (SSO issued by Management), pay invoices, manage the team.
@@ -154,6 +168,10 @@ struct CustomerBillingView: View {
     let orgId: String?
     let canManage: Bool
     @StateObject private var invoices = PagedLoader<CuInvoice>()
+    @StateObject private var details = Loader<CuBillingState>()
+    @StateObject private var documents = Loader<[CuTaxDocument]>()
+    @State private var editing = false
+    @State private var payAfterSaving: CuInvoice?
     @State private var paying: String?
     @State private var message: String?
     @Environment(\.openURL) private var openURL
@@ -164,6 +182,15 @@ struct CustomerBillingView: View {
                 Text("Pay securely on the payment provider’s page. Card data never touches this app.").font(.subheadline).foregroundColor(.secondary)
                 Button("Refresh") { Task { await reload() } }.glassButton()
                 if let message { Text(message).foregroundColor(.red).font(.footnote) }
+                if let state = details.data {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Billing details").font(.headline)
+                        if let p = state.profile {
+                            Row(label: "Name", value: p.legalName); Row(label: BillingDetailsSheet.label(p.idType), value: p.idNumber); Row(label: "Invoices to", value: p.email)
+                        } else { Text("We need them to issue your electronic invoice.").font(.caption).foregroundColor(.secondary) }
+                        if canManage { Button(state.profile == nil ? "Add details" : "Edit") { payAfterSaving = nil; editing = true }.glassButton() }
+                    }.card()
+                }
                 StateBox(loading: invoices.loading, error: invoices.error, empty: invoices.items.isEmpty, emptyText: "No invoices yet.", retry: { Task { await reload() } }) {
                     ForEach(invoices.items) { inv in
                         VStack(alignment: .leading, spacing: 6) {
@@ -173,8 +200,11 @@ struct CustomerBillingView: View {
                                 StatusChip(value: inv.status, label: inv.status == "ISSUED" ? "Due" : inv.status.capitalized)
                             }
                             ForEach(inv.lines.indices, id: \.self) { i in Row(label: inv.lines[i].description, value: money(inv.lines[i].amountMinor, inv.currency)) }
+                            if let doc = documents.data?.first(where: { $0.invoiceId == inv.id }) { Row(label: "Electronic invoice", value: doc.label) }
                             if canManage && inv.status == "ISSUED" {
-                                Button(paying == inv.id ? "Preparing…" : "Pay now") { pay(inv) }.glassButton(prominent: true).disabled(paying != nil)
+                                Button(paying == inv.id ? "Preparing…" : "Pay now") {
+                                    if let state = details.data, state.required, state.profile == nil { payAfterSaving = inv; editing = true } else { pay(inv) }
+                                }.glassButton(prominent: true).disabled(paying != nil)
                             }
                         }.card()
                     }
@@ -184,9 +214,19 @@ struct CustomerBillingView: View {
         }
         .navigationTitle("Billing")
         .task(id: orgId) { await reload() }
+        .sheet(isPresented: $editing) {
+            BillingDetailsSheet(orgId: orgId ?? "", current: details.data?.profile) {
+                await reload()
+                if let inv = payAfterSaving { payAfterSaving = nil; pay(inv) }
+            }
+        }
     }
 
-    private func reload() async { await invoices.reload(orgId.map { "api/v1/organizations/\($0)/invoices" }) }
+    private func reload() async {
+        await invoices.reload(orgId.map { "api/v1/organizations/\($0)/invoices" })
+        await details.load(orgId.map { "api/v1/organizations/\($0)/billing-profile" })
+        await documents.load(orgId.map { "api/v1/organizations/\($0)/tax-documents" })
+    }
 
     private func pay(_ inv: CuInvoice) {
         guard let orgId else { return }
@@ -198,6 +238,58 @@ struct CustomerBillingView: View {
                 else { message = "The payment provider returned an invalid link." }
             } catch { message = error.localizedDescription }
             paying = nil
+        }
+    }
+}
+
+/// Who the electronic invoice is issued to.
+struct BillingDetailsSheet: View {
+    let orgId: String
+    let current: CuBillingProfile?
+    let onSaved: () async -> Void
+    @State private var idType = "RUC"
+    @State private var idNumber = ""
+    @State private var legalName = ""
+    @State private var address = ""
+    @State private var email = ""
+
+    private var canSubmit: Bool {
+        email.contains("@") && ![idNumber, legalName, address].contains { $0.trimmingCharacters(in: .whitespaces).isEmpty }
+    }
+
+    var body: some View {
+        FormSheet(title: "Billing details", submitLabel: "Save", canSubmit: canSubmit, submit: {
+            let err = await attempt {
+                _ = try await Api.send("PUT", "api/v1/organizations/\(orgId)/billing-profile",
+                                       body: ["idType": idType, "idNumber": idNumber, "legalName": legalName, "address": address, "email": email])
+            }
+            if let err { return Self.message(err) }
+            await onSaved()
+            return nil
+        }) {
+            Picker("ID type", selection: $idType) { ForEach(["RUC", "CEDULA", "PASSPORT", "FOREIGN_ID"], id: \.self) { Text(Self.label($0)).tag($0) } }
+            TextField("ID number", text: $idNumber).autocorrectionDisabled()
+            TextField("Name or company", text: $legalName)
+            TextField("Address", text: $address)
+            TextField("Email for invoices", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+        }
+        .onAppear {
+            guard let current else { return }
+            idType = current.idType; idNumber = current.idNumber; legalName = current.legalName; address = current.address; email = current.email
+        }
+    }
+
+    static func label(_ type: String) -> String {
+        switch type { case "RUC": return "RUC"; case "CEDULA": return "Cédula"; case "PASSPORT": return "Passport"; default: return "Foreign ID" }
+    }
+
+    private static func message(_ code: String) -> String {
+        switch code {
+        case "tax_id_invalid": return "Check the ID number: it does not match the selected type."
+        case "legal_name_invalid": return "Check the name."
+        case "address_invalid": return "Check the address."
+        case "email_invalid": return "Check the email."
+        default: return code
         }
     }
 }

@@ -12,6 +12,8 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 import org.stuvvion.manager.core.http.ApiError
 import org.stuvvion.manager.core.http.ApiResult
+import org.stuvvion.manager.features.customer.BillingProfile
+import org.stuvvion.manager.features.customer.BillingProfileState
 import org.stuvvion.manager.features.customer.CustomerApi
 
 class CustomerApiTest {
@@ -49,6 +51,20 @@ class CustomerApiTest {
         val checkout = assertIs<ApiResult.Success<org.stuvvion.manager.features.customer.InvoiceCheckout>>(api.payInvoice("o1", "i1")).value
         assertEquals("NUVEI", checkout.provider)
         assertEquals("https://checkout.example/pay/abc", checkout.checkoutUrl)
+    }
+
+    @Test
+    fun billingProfileIsSentWithTheContractOfManagement() = runTest {
+        var path = ""; var method: HttpMethod? = null; var body = ""
+        val api = api { req ->
+            path = req.url.encodedPath; method = req.method; body = (req.body as io.ktor.http.content.OutgoingContent.ByteArrayContent).bytes().decodeToString()
+            respond("""{"required":true,"profile":{"idType":"RUC","idNumber":"1790016919001","legalName":"Empresa","address":"Quito","email":"a@b.ec","updatedAt":"2026-12-22T00:00:00Z"}}""", HttpStatusCode.OK, json)
+        }
+        val saved = api.saveBillingProfile("o1", BillingProfile("RUC", "1790016919001", "Empresa", "Quito", "a@b.ec"))
+        val state = assertIs<ApiResult.Success<BillingProfileState>>(saved).value
+        assertEquals(HttpMethod.Put, method); assertEquals("/api/v1/organizations/o1/billing-profile", path)
+        assertEquals(true, "\"idNumber\":\"1790016919001\"" in body)
+        assertEquals("Empresa", state.profile?.legalName); assertEquals(true, state.required)
     }
 
     @Test

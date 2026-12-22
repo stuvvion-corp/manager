@@ -9,7 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { api, errorMessage } from '@/lib/api';
 import { tokenizeCard, type NuveiClientConfig } from '@/lib/paymentez';
-import { money, type Invoice } from '@/lib/portal';
+import { BillingProfileForm } from '@/components/portal/billing-profile-form';
+import { t } from '@/i18n';
+import { money, type BillingProfileState, type Invoice } from '@/lib/portal';
 
 type Result = { paymentId: string; provider: string; status: 'SUCCEEDED' | 'DECLINED' | 'PENDING'; message: string | null };
 
@@ -52,10 +54,14 @@ export function PayInvoiceDrawer({ invoice, userId, email, onClose, onPaid }: {
     const [cfg, setCfg] = useState<NuveiClientConfig | null>(null);
     const [number, setNumber] = useState(''); const [expiry, setExpiry] = useState(''); const [cvc, setCvc] = useState(''); const [holder, setHolder] = useState('');
     const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null); const [done, setDone] = useState<Result | null>(null);
+    // Datos fiscales: undefined mientras se consultan; null si no se pudo (Management decide al pagar).
+    const [billing, setBilling] = useState<BillingProfileState | null | undefined>(undefined);
+    const needsBilling = !!billing && billing.required && !billing.profile;
 
     useEffect(() => {
         if (!invoice) return;
-        setNumber(''); setExpiry(''); setCvc(''); setHolder(''); setError(null); setDone(null);
+        setNumber(''); setExpiry(''); setCvc(''); setHolder(''); setError(null); setDone(null); setBilling(undefined);
+        api.get<BillingProfileState>(`/api/v1/organizations/${invoice.organizationId}/billing-profile`).then(setBilling).catch(() => setBilling(null));
         api.get<NuveiClientConfig>('/api/v1/payments/nuvei/client-config').then(setCfg).catch(() => setError('El pago con tarjeta no está disponible por ahora.'));
     }, [invoice]);
 
@@ -84,7 +90,12 @@ export function PayInvoiceDrawer({ invoice, userId, email, onClose, onPaid }: {
                 </DrawerHeader>
                 <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-2">
                     {done ? (
-                        <Alert role="status">{done.status === 'SUCCEEDED' ? 'Pago aprobado. Te enviamos el comprobante por correo.' : 'Tu pago está en revisión. Te avisaremos por correo cuando se confirme.'}</Alert>
+                        <Alert role="status">{done.status === 'SUCCEEDED' ? `Pago aprobado. Te enviamos el comprobante por correo.${billing?.required ? ' La factura electrónica llegará en unos minutos.' : ''}` : 'Tu pago está en revisión. Te avisaremos por correo cuando se confirme.'}</Alert>
+                    ) : needsBilling && invoice ? (
+                        <>
+                            <div><p className="text-sm font-medium">{t('billingDetails')}</p><p className="text-sm text-muted-foreground">{t('billingDetailsHint')}</p></div>
+                            <BillingProfileForm formId="billing-profile-form" organizationId={invoice.organizationId} initial={null} defaultEmail={email} onBusy={setBusy} onSaved={setBilling} />
+                        </>
                     ) : (
                         <>
                             <div role="tablist" aria-label="Método de pago" className="grid grid-cols-2 gap-2">
@@ -113,7 +124,9 @@ export function PayInvoiceDrawer({ invoice, userId, email, onClose, onPaid }: {
                 <DrawerFooter>
                     {done ? <Button onClick={onClose}>Cerrar</Button> : (
                         <>
-                            <Button type="submit" form="pay-card-form" disabled={!valid || !cfg || busy}>{busy ? 'Procesando…' : `Pagar ${invoice ? money(invoice.totalMinor, invoice.currency) : ''}`}</Button>
+                            {needsBilling
+                                ? <Button key="billing" type="submit" form="billing-profile-form" disabled={busy}>{t('billingDetailsContinue')}</Button>
+                                : <Button key="pay" type="submit" form="pay-card-form" disabled={!valid || !cfg || busy || billing === undefined}>{busy ? 'Procesando…' : `Pagar ${invoice ? money(invoice.totalMinor, invoice.currency) : ''}`}</Button>}
                             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancelar</Button>
                             <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" />Cifrado y procesado de forma segura</p>
                         </>

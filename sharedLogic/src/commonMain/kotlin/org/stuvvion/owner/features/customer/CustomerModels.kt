@@ -57,3 +57,14 @@ class Invoice(
 class MetricUsage(val metric: String, val unit: String = "", val quantity: Double = 0.0, val included: Double? = null, val overage: Double = 0.0)
 
 @Serializable class UsageSummary(val organizationId: String, val appKey: String, val period: String, val metrics: List<MetricUsage> = emptyList())
+
+/** `idType`: RUC, CEDULA, PASSPORT or FOREIGN_ID. */
+@Serializable
+class BillingProfile(val idType: String, val idNumber: String, val legalName: String, val address: String, val email: String)
+
+@Serializable class BillingProfileState(val required: Boolean = false, val profile: BillingProfile? = null)
+
+@Serializable
+class TaxDocument(
+    val invoiceId: String, val status: String, val needsProfile: Boolean = false, val authorizationNumber: String? = null, val sentTo: String? = null,
+)
