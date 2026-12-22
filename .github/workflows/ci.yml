@@ -1,0 +1,38 @@
+# Validación de cada PR: pruebas de sharedLogic, build web (tsc + Vite) e imagen. No publica ni despliega (eso lo hace deploy.yml).
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Shared logic tests and JS library
+        run: |
+          chmod +x gradlew
+          ./gradlew :sharedLogic:allTests :sharedLogic:jsBrowserDevelopmentLibraryDistribution --console=plain
+      - name: Install workspaces
+        run: npm ci
+      - name: Build web app (tsc + vite)
+        run: npm run build -w webApp
+      - name: Verify bundle
+        run: test -f webApp/dist/index.html
+      - name: Build image (sin publicar) para detectar fallos del Dockerfile
+        run: docker build -t manager-web:ci .
