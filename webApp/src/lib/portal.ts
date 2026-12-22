@@ -32,3 +32,20 @@ const RETURN_PATH = /^\/apps\/[a-z][a-z0-9-]{1,39}\/open(\?[A-Za-z0-9=&_.~%-]{0,
 export function rememberReturnTo(path: string) { if (RETURN_PATH.test(path)) sessionStorage.setItem(RETURN_KEY, path); }
 export function pendingReturnTo(): string | null { const p = sessionStorage.getItem(RETURN_KEY); return p && RETURN_PATH.test(p) ? p : null; }
 export function clearReturnTo() { sessionStorage.removeItem(RETURN_KEY); }
+
+/** Plan chosen on the public site (`/register?plan=&app=`): kept until the customer signs in, then the portal opens that plan's contract step. */
+const INTENT_KEY = 'stuvvion.portal.intent';
+export type PlanIntent = { plan: string; app: string | null };
+const PLAN_RE = /^[a-z0-9][a-z0-9_-]{0,59}$/i;
+const APP_RE = /^[a-z][a-z0-9-]{1,39}$/;
+export function rememberIntent(plan: string | null, app: string | null) {
+  if (plan && PLAN_RE.test(plan)) localStorage.setItem(INTENT_KEY, JSON.stringify({ plan, app: app && APP_RE.test(app) ? app : null }));
+}
+export function pendingIntent(): PlanIntent | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(INTENT_KEY) ?? 'null') as PlanIntent | null;
+    return v && PLAN_RE.test(v.plan) && (v.app === null || APP_RE.test(v.app)) ? v : null;
+  } catch { return null; }
+}
+export function clearIntent() { localStorage.removeItem(INTENT_KEY); }
+export const intentPath = (i: PlanIntent) => (i.app ? `/portal/plans?app=${encodeURIComponent(i.app)}&plan=${encodeURIComponent(i.plan)}` : '/portal/plans');

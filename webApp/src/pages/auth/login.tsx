@@ -1,22 +1,24 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { AuthForm, FormField } from '@/components/auth-parts';
 import { Splash } from '@/components/route-guards';
 import { Alert } from '@/components/ui/alert';
 import { useSession } from '@/hooks/use-session';
 import { t } from '@/i18n';
 import AuthLayout from '@/layouts/auth-layout';
-import { pendingReturnTo } from '@/lib/portal';
+import { intentPath, pendingIntent, pendingReturnTo, rememberIntent } from '@/lib/portal';
 import { signInAny } from '@/lib/session';
 
 /** Single sign-in for every account. The account type is resolved internally (see signInAny); there is no realm picker. */
 export default function Login() {
     const snap = useSession();
+    const [qs] = useSearchParams();
+    if (qs.get('plan')) rememberIntent(qs.get('plan'), qs.get('app'));
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
 
     if (!snap || snap.status === 'UNKNOWN') return <Splash />;
-    if (snap.status === 'SIGNED_IN') return <Navigate to={snap.portal === 'CUSTOMER' ? pendingReturnTo() ?? '/portal' : '/'} replace />;
+    if (snap.status === 'SIGNED_IN') return <Navigate to={snap.portal === 'CUSTOMER' ? pendingReturnTo() ?? (pendingIntent() ? intentPath(pendingIntent()!) : '/portal') : '/'} replace />;
     if (snap.status === 'MFA_REQUIRED') return <Navigate to="/two-factor-challenge" replace />;
     const busy = snap.status === 'SIGNING_IN';
 
