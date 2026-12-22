@@ -23,6 +23,7 @@ const MAP: Record<string, [string, Tone]> = {
     SEV1: ['SEV1', 'danger'], SEV2: ['SEV2', 'danger'], SEV3: ['SEV3', 'warning'], SEV4: ['SEV4', 'muted'],
     REQUESTED: ['Solicitada', 'warning'], PENDING_PAYMENT: ['Pago pendiente', 'warning'], DISABLED: ['Deshabilitada', 'muted'],
     SUCCEEDED: ['Exitoso', 'success'], FAILED: ['Fallido', 'danger'], CANCELLED: ['Cancelado', 'muted'], MANUAL_REQUIRED: ['Manual', 'warning'],
+    REFUNDED: ['Reembolsado', 'neutral'], PARTIAL_REFUND: ['Reembolso parcial', 'warning'],
 };
 
 /** Valores desconocidos se muestran tal cual (el backend puede añadir estados). */
