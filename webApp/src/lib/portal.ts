@@ -11,6 +11,13 @@ export type TenantRole = 'OWNER' | 'MEMBER';
 export const isOwner = (p: { role: string } | null | undefined) => p?.role === 'OWNER';
 export type Invoice = { id: string; organizationId: string; period: string; status: string; currency: string; totalMinor: number };
 
+/** Who the electronic invoice is issued to. `required`: Management does not take payments without it. */
+export type TaxIdType = 'RUC' | 'CEDULA' | 'PASSPORT' | 'FOREIGN_ID';
+export type BillingProfile = { idType: TaxIdType; idNumber: string; legalName: string; address: string; email: string };
+export type BillingProfileState = { required: boolean; profile: BillingProfile | null };
+/** Electronic invoice (SRI) of a paid invoice. */
+export type TaxDocument = { invoiceId: string; status: string; needsProfile: boolean; authorizationNumber?: string | null; sentTo?: string | null };
+
 export function money(minor: number, currency: string): string {
   try { return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(minor / 100); }
   catch { return `${(minor / 100).toFixed(2)} ${currency}`; }

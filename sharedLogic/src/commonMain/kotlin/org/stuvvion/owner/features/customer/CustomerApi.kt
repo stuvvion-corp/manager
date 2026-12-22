@@ -60,6 +60,20 @@ class CustomerApi(private val client: HttpClient) {
         post("api/v1/organizations/$organizationId/invoices/$invoiceId/checkout") { contentType(json); setBody("{}") }
     }
 
+    /** Who the electronic invoice is issued to. `required`: Management does not take payments without it. */
+    suspend fun billingProfile(organizationId: String): ApiResult<BillingProfileState> = client.callApi {
+        get("api/v1/organizations/$organizationId/billing-profile")
+    }
+
+    suspend fun saveBillingProfile(organizationId: String, profile: BillingProfile): ApiResult<BillingProfileState> = client.callApi {
+        put("api/v1/organizations/$organizationId/billing-profile") { contentType(json); setBody(profile) }
+    }
+
+    /** Electronic invoices (SRI), one per paid invoice. */
+    suspend fun taxDocuments(organizationId: String): ApiResult<List<TaxDocument>> = client.callApi {
+        get("api/v1/organizations/$organizationId/tax-documents")
+    }
+
     suspend fun usage(organizationId: String, appKey: String, period: String): ApiResult<UsageSummary> = client.callApi {
         get("api/v1/organizations/$organizationId/usage") { parameter("appKey", appKey); parameter("period", period) }
     }

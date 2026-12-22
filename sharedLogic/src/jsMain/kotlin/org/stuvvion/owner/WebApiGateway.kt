@@ -18,6 +18,9 @@ class WebApiGateway internal constructor(session: SessionFacade) {
     /** `path` relativo a la base URL, p. ej. "api/v1/organizations?limit=50". `body` es JSON o null. */
     fun request(method: String, path: String, body: String?): Promise<ApiResponse> =
         scope.promise { core.execute(method, path, body) }
+
+    /** Descarga un archivo; `body` es su contenido en Base64. */
+    fun download(path: String): Promise<ApiResponse> = scope.promise { core.download(path) }
 }
 
 @JsExport

@@ -31,6 +31,16 @@ export const api = {
   post: <T,>(path: string, body?: unknown, query?: Query) => request<T>('POST', withQuery(path, query), body ?? {}),
   patch: <T,>(path: string, body: unknown) => request<T>('PATCH', path, body),
   put: <T,>(path: string, body: unknown) => request<T>('PUT', path, body),
+  /** Baja un archivo con la sesión del usuario y lo guarda con ese nombre. */
+  download: async (path: string, filename: string, type: string) => {
+    const res = await gateway.download(path);
+    if (res.status < 200 || res.status >= 300) throw new ApiError(res.status, res.errorMessage ?? `Error HTTP ${res.status}`);
+    const bytes = Uint8Array.from(atob(res.body), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type }));
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  },
   del: <T,>(path: string) => request<T>('DELETE', path),
 };
 
