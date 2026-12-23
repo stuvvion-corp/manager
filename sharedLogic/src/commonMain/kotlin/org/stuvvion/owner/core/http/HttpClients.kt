@@ -80,6 +80,6 @@ suspend fun <T> safeApiCall(decode: suspend (HttpResponse) -> T, request: suspen
         ApiResult.Failure(e.toApiError())
     }
 
-/** Uso: `client.callApi<OrganizationPage> { get("api/v1/organizations") }` (rutas relativas, sin "/" inicial). */
+/** Uso: `client.callApi<Page<Organization>> { get("api/v1/organizations") }` (rutas relativas, sin "/" inicial). */
 suspend inline fun <reified T> HttpClient.callApi(crossinline request: suspend HttpClient.() -> HttpResponse): ApiResult<T> =
     safeApiCall({ it.body<T>() }) { request() }

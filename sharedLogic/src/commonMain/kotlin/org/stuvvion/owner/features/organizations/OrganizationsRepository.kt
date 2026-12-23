@@ -10,6 +10,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import org.stuvvion.manager.core.http.ApiResult
 import org.stuvvion.manager.core.http.callApi
+import org.stuvvion.manager.features.platform.Page
 
 /**
  * Endpoints (OrganizationController): GET/POST /api/v1/organizations, GET /{id}, PATCH /{id}/status.
@@ -17,7 +18,7 @@ import org.stuvvion.manager.core.http.callApi
  */
 class OrganizationsRepository(private val client: HttpClient) {
 
-    suspend fun list(status: OrganizationStatus? = null, cursor: String? = null, limit: Int = 50): ApiResult<OrganizationPage> =
+    suspend fun list(status: OrganizationStatus? = null, cursor: String? = null, limit: Int = 50): ApiResult<Page<Organization>> =
         client.callApi {
             get("api/v1/organizations") {
                 if (status != null && status != OrganizationStatus.UNKNOWN) parameter("status", status.name)

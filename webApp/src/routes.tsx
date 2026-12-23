@@ -17,6 +17,7 @@ import VerifyEmail from '@/pages/auth/verify-email';
 import Impersonations from '@/pages/impersonations';
 import Incidents from '@/pages/incidents';
 import IncidentShow from '@/pages/incidents/show';
+import Observability from '@/pages/observability';
 import Integrations from '@/pages/integrations';
 import Users from '@/pages/users';
 import Roles from '@/pages/roles';
@@ -76,6 +77,7 @@ export const router = createBrowserRouter(
                 { path: '/usage', element: gated((p) => p.canReadPlatform, <Usage />), handle: crumbs(['Consumo', '/usage']) },
                 { path: '/billing', element: gated((p) => p.canBilling, <Billing />), handle: crumbs(['Facturación', '/billing']) },
                 { path: '/audit', element: gated((p) => p.canAudit, <Audit />), handle: crumbs(['Auditoría', '/audit']) },
+                { path: '/observability', element: gated((p) => p.canOperate, <Observability />), handle: crumbs(['Observabilidad', '/observability']) },
                 { path: '/approvals', element: gated((p) => p.canReadPlatform, <Approvals />), handle: crumbs(['Aprobaciones', '/approvals']) },
                 { path: '/incidents', element: gated((p) => p.canReadPlatform, <Incidents />), handle: crumbs(['Incidentes', '/incidents']) },
                 { path: '/incidents/:id', element: gated((p) => p.canReadPlatform, <IncidentShow />), handle: crumbs(['Incidentes', '/incidents'], ['Detalle', '#']) },

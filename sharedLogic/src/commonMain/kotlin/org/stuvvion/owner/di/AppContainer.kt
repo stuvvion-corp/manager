@@ -12,6 +12,7 @@ import org.stuvvion.manager.facade.SessionFacade
 import org.stuvvion.manager.features.organizations.OrganizationsRepository
 import org.stuvvion.manager.features.account.AccountApi
 import org.stuvvion.manager.features.customer.CustomerApi
+import org.stuvvion.manager.features.observability.ObservabilityApi
 import org.stuvvion.manager.features.ops.OpsApi
 import org.stuvvion.manager.features.platform.PlatformApi
 import org.stuvvion.manager.features.organizations.OrganizationsStateHolder
@@ -41,6 +42,8 @@ class AppContainer(
     val platform: PlatformApi by lazy { PlatformApi(apiClient) }
 
     val ops: OpsApi by lazy { OpsApi(apiClient) }
+
+    val observability: ObservabilityApi by lazy { ObservabilityApi(apiClient) }
 
     /** Self-service for administrators: password, TOTP, sessions. */
     val account: AccountApi by lazy { AccountApi(apiClient) }

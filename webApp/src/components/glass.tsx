@@ -99,7 +99,7 @@ export function Chip({ children, className }: { children: ReactNode; className?:
 }
 
 export function Dot({ color }: { color: string }) {
-    return <span className="inline-block size-2 rounded-full" style={{ background: color }} />;
+    return <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: color }} />;
 }
 
 export function Legend({ items }: { items: { label: string; color: string }[] }) {

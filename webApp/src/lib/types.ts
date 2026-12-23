@@ -90,3 +90,33 @@ export type Refund = {
 };
 export type ReconcileResult = { checked: number; settled: number; expired: number; refundsUpdated: number; unsupported: number };
 export type Device = { id: string; platform: string; label: string | null; minSeverity: number; enabled: boolean; tokenSuffix: string; createdAt: string; lastSeenAt: string };
+
+export type TaxDocumentStatus = 'PENDING' | 'SENT' | 'AUTHORIZED' | 'REJECTED' | 'CANCELLED' | 'VOID_REQUIRED' | 'VOIDED';
+export interface TaxDocumentAdmin {
+    invoiceId: string; organizationId: string; status: TaxDocumentStatus; externalId?: string | null; accessKey?: string | null;
+    attempts: number; nextAttemptAt: string; lastError?: string | null; createdAt: string; updatedAt: string;
+}
+
+export type ObservabilityPeriod = '24h' | '7d' | '30d';
+export interface PaymentTotals { succeeded: number; notCompleted: number; pending: number }
+export interface PlatformObservability {
+    period: ObservabilityPeriod; from: string;
+    attention: {
+        taxDocumentsRejected: number; taxDocumentsDelayed: number; taxDocumentsToVoid: number;
+        paymentsNotApplied: number; receiptsNotSent: number; refundsManual: number; openIncidents: number;
+    };
+    payments: PaymentTotals; previousPayments: PaymentTotals;
+    taxDocuments: { authorized: number; rejected: number; pending: number; authorizationP50Seconds: number | null };
+    api: {
+        requests: number; errors4xx: number; errors5xx: number; p50Ms: number; p95Ms: number;
+        series: { at: string; requests: number; errors5xx: number }[];
+        routes: { method: string; route: string; requests: number; errors: number; p95Ms: number }[];
+        callers: { caller: RequestCaller; client: string | null; requests: number; errors: number }[];
+    };
+}
+export type RequestCaller = 'ADMIN' | 'CUSTOMER' | 'SERVICE' | 'ANONYMOUS';
+export interface PlatformRequest {
+    id: number; requestId: string; caller: RequestCaller; client: string | null; organizationId: string | null;
+    method: string; route: string; status: number; durationMs: number; error: string | null; createdAt: string;
+}
+export interface PlatformRequestPage { items: PlatformRequest[]; nextBefore: number | null }
