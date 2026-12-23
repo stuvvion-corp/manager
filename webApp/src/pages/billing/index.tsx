@@ -2,6 +2,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { RunDialog, VoidDialog } from '@/components/billing/billing-dialogs';
+import { TaxDocuments } from '@/components/billing/tax-documents';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { OrgSelect } from '@/components/shared/org-select';
 import { PageHeader } from '@/components/shared/page-header';
@@ -86,6 +87,8 @@ export default function Billing() {
                     <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onClick={list.loadMore} />
                 </QueryState>
             )}
+
+            <TaxDocuments />
 
             <Card>
                 <CardHeader><CardTitle>Conciliación de facturas</CardTitle></CardHeader>
