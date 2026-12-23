@@ -16,7 +16,7 @@ Leyenda: ✔ existe en código · rol = quién la ve (la UI solo oculta; **Manag
 | Auditoría | `audit` ✔ | `audit/AuditScreen` ✔ | `ApplicationsAuditViews` ✔ | auditoría |
 | Aprobaciones | `approvals` ✔ | `approvals/ApprovalsScreen` ✔ | `OpsViews` ✔ | lectura plataforma |
 | Incidentes (+detalle) | `incidents` (+`show`) ✔ | `incidents/IncidentsScreen` ✔ | `OpsViews` ✔ | lectura plataforma |
-| Observabilidad (pendientes, cobros, facturas electrónicas, API) | `observability` ✔ | pendiente | pendiente | `platform-admin` |
+| Observabilidad (pendientes, cobros, facturas electrónicas, API) | `observability` ✔ | `observability/ObservabilityScreen` ✔ | `ObservabilityView` (sin compilar en Xcode) | `platform-admin` |
 | Impersonación | `impersonations` ✔ | `impersonations/ImpersonationsScreen` ✔ | `OpsViews` ✔ | lectura impersonación |
 | Integraciones | `integrations` ✔ | `integrations/IntegrationsScreen` ✔ | `OpsViews` ✔ | lectura plataforma |
 | Ajustes: perfil, seguridad (contraseña, TOTP, códigos, sesiones), apariencia, dispositivos | `settings/*` ✔ | `settings/SettingsScreen`, `AdminSecurity` ✔ | `SettingsView`, `AdminSecurityView` ✔ | todos |

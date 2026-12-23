@@ -15,6 +15,8 @@ struct Perms {
     var canWrite: Bool { admin }
     var canReadPlatform: Bool { admin || billing || audit }
     var canDecide: Bool { admin }
+    /// platform:operate (observabilidad).
+    var canOperate: Bool { admin }
     var canRequestApproval: Bool { admin || rolesList.contains("platform-billing") }
     var canImpersonate: Bool { admin }
     var canReadImpersonation: Bool { admin || rolesList.contains("platform-support") }
@@ -28,7 +30,17 @@ func money(_ minor: Int, _ currency: String) -> String {
     return "\(minor < 0 ? "-" : "")\(a / 100).\(String(format: "%02d", a % 100)) \(currency)"
 }
 func day(_ iso: String?) -> String { iso.map { String($0.prefix(10)) } ?? "—" }
-func dateTime(_ iso: String?) -> String { iso.map { String($0.replacingOccurrences(of: "T", with: " ").prefix(16)) } ?? "—" }
+/// Fecha y hora de Ecuador continental (UTC−5, sin horario de verano). Un texto sin zona horaria se muestra tal cual.
+func dateTime(_ iso: String?) -> String {
+    guard let iso else { return "—" }
+    let parser = ISO8601DateFormatter()
+    guard let date = parser.date(from: iso.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)) else {
+        return String(iso.replacingOccurrences(of: "T", with: " ").prefix(16))
+    }
+    let output = DateFormatter()
+    output.locale = Locale(identifier: "en_US_POSIX"); output.timeZone = TimeZone(secondsFromGMT: -5 * 3600); output.dateFormat = "yyyy-MM-dd HH:mm"
+    return output.string(from: date)
+}
 func num(_ v: Double) -> String { v == v.rounded() ? String(Int(v)) : String(v) }
 func currentPeriod() -> String {
     let c = Calendar.current.dateComponents([.year, .month], from: Date())

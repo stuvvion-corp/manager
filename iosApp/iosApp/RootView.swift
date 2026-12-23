@@ -47,6 +47,7 @@ private struct MoreView: View {
                     NavigationLink("Pagos") { PaymentsView(perms: perms) }
                 }
                 Section("Operaciones") {
+                    if perms.canOperate { NavigationLink("Observabilidad") { ObservabilityView(perms: perms) } }
                     NavigationLink("Aprobaciones") { ApprovalsView(perms: perms, me: username) }
                     NavigationLink("Integraciones") { IntegrationsView(perms: perms) }
                     if perms.canReadImpersonation { NavigationLink("Impersonación") { ImpersonationsView(perms: perms) } }
