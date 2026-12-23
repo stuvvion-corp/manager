@@ -1,6 +1,6 @@
 # Soporte de plataformas (Fase A, corregido)
 
-Alcance: Android, iOS, Web. Sin Desktop. Estructura del repo se mantiene sin cambios.
+Alcance: Android, iPhone, iPad, Mac con Apple silicon (app de iPad) y Web. Sin instalador de Windows: se usa la web. Estructura del repo se mantiene sin cambios.
 
 | Capa | Android | iOS | Web |
 |---|---|---|---|
