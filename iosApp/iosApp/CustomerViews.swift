@@ -53,17 +53,24 @@ struct CustomerRootView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack { CustomerAppsView(onChoosePlan: { planApp = $0; tab = 1 }).containerBackground(for: .navigation) { AmbientBackground() } }
-            .tabItem { Label("Apps", systemImage: "square.grid.2x2") }.tag(0)
-            NavigationStack { CustomerPlansView(preselected: planApp, canManage: canManage).containerBackground(for: .navigation) { AmbientBackground() } }
-            .tabItem { Label("Plans", systemImage: "sparkles") }.tag(1)
-            NavigationStack { CustomerBillingView(orgId: profile.data?.organizationId, canManage: canManage).containerBackground(for: .navigation) { AmbientBackground() } }
-            .tabItem { Label("Billing", systemImage: "doc.text") }.tag(2)
-            NavigationStack { CustomerTeamView(canManage: canManage).containerBackground(for: .navigation) { AmbientBackground() } }
-            .tabItem { Label("Team", systemImage: "person.2") }.tag(3)
-            NavigationStack { CustomerAccountView(profile: profile, onSignOut: onSignOut).containerBackground(for: .navigation) { AmbientBackground() } }
-            .tabItem { Label("Account", systemImage: "gearshape") }.tag(4)
+            Tab("Apps", systemImage: "square.grid.2x2", value: 0) {
+                NavigationStack { CustomerAppsView(onChoosePlan: { planApp = $0; tab = 1 }).containerBackground(for: .navigation) { AmbientBackground() } }
+            }
+            Tab("Plans", systemImage: "sparkles", value: 1) {
+                NavigationStack { CustomerPlansView(preselected: planApp, canManage: canManage).containerBackground(for: .navigation) { AmbientBackground() } }
+            }
+            Tab("Billing", systemImage: "doc.text", value: 2) {
+                NavigationStack { CustomerBillingView(orgId: profile.data?.organizationId, canManage: canManage).containerBackground(for: .navigation) { AmbientBackground() } }
+            }
+            Tab("Team", systemImage: "person.2", value: 3) {
+                NavigationStack { CustomerTeamView(canManage: canManage).containerBackground(for: .navigation) { AmbientBackground() } }
+            }
+            Tab("Account", systemImage: "gearshape", value: 4) {
+                NavigationStack { CustomerAccountView(profile: profile, onSignOut: onSignOut).containerBackground(for: .navigation) { AmbientBackground() } }
+            }
         }
+        .tabViewStyle(.sidebarAdaptable)
+        .defaultAdaptableTabBarPlacement(.sidebar)
         .task { await profile.load("api/v1/tenant/me") }
     }
 }

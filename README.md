@@ -1,4 +1,4 @@
-# STUVVION Manager — cliente de Management (Web · Android · iOS)
+# STUVVION Manager — cliente de Management (Web · Android · iPhone · iPad · Mac)
 
 Aplicación única para operar STUVVION Management desde tres plataformas con la lógica compartida en Kotlin Multiplatform:
 
@@ -16,7 +16,7 @@ El login es **el de Management** (cuenta propia, TOTP, recuperación); esta app 
 | `sharedLogic` | Kotlin Multiplatform (Android, iOS, JS): cliente Ktor, DTOs, repositorios, sesión (`SessionManager`, `AuthApi`, refresh serializado), almacenamiento seguro por plataforma, configuración por ambiente. |
 | `sharedUI` | Compose (Android): tema *Liquid Glass*, navegación y pantallas. |
 | `androidApp` | Aplicación Android (flavors `dev` / `qa` / `prod`). |
-| `iosApp` | Aplicación iOS en SwiftUI sobre el framework `SharedLogic`. |
+| `iosApp` | Aplicación para iPhone y iPad en SwiftUI sobre el framework `SharedLogic`. En iPad, menú lateral con todas las secciones. En Mac con Apple silicon se instala como app de iPad. |
 | `webApp` | SPA React 18 + Vite + Tailwind 4 + shadcn/ui sobre la librería Kotlin/JS de `sharedLogic`. |
 
 ## Vistas por plataforma
@@ -33,6 +33,12 @@ open iosApp/iosApp.xcodeproj                                # iOS (esquema por d
 ./gradlew :sharedLogic:allTests :sharedUI:testAndroidHostTest   # pruebas
 ```
 Usuario de desarrollo: el que cree `ops/seed/seed-dev.sh` de Management (nunca usar sus credenciales fuera de local).
+
+## iPhone, iPad, Mac y Windows
+- **iPhone:** barra inferior con Inicio, Clientes, Incidentes y Más.
+- **iPad y Mac:** menú lateral con todas las secciones. En Mac (Apple silicon) elige el destino *My Mac (Designed for iPad)* en Xcode, o instálala desde el App Store.
+- **Windows:** usa la versión web; no hay instalador.
+- Para instalar en un equipo o publicar, pon tu `TEAM_ID` en `iosApp/Configuration/Config.xcconfig` (cuenta de Apple Developer).
 
 ## Documentación
 | Documento | Contenido |
