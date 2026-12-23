@@ -19,9 +19,6 @@ class Organization(
 )
 
 @Serializable
-class OrganizationPage(val items: List<Organization>, val nextCursor: String? = null)
-
-@Serializable
 internal class CreateOrganizationRequest(val slug: String, val name: String)
 
 /** `expectedVersion` obligatorio (control optimista): 409 si cambió. */
