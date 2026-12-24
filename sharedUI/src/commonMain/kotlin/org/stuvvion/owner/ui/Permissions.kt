@@ -15,5 +15,4 @@ class Perms(user: SessionUser) {
     val canImpersonate = admin
     val canReadImpersonation = admin || "platform-support" in roles
     val canRefund = admin
-    val canOperate = admin
 }

@@ -15,8 +15,6 @@ struct Perms {
     var canWrite: Bool { admin }
     var canReadPlatform: Bool { admin || billing || audit }
     var canDecide: Bool { admin }
-    /// platform:operate (observabilidad).
-    var canOperate: Bool { admin }
     var canRequestApproval: Bool { admin || rolesList.contains("platform-billing") }
     var canImpersonate: Bool { admin }
     var canReadImpersonation: Bool { admin || rolesList.contains("platform-support") }

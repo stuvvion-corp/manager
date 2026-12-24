@@ -23,7 +23,6 @@ export function usePermissions() {
     canImpersonate: admin,                 // impersonation:start / revoke
     canReadImpersonation: admin || support,
     canRefund: admin,                      // payments:refund
-    canOperate: admin,                     // platform:operate (observability)
     canManageUsers: admin,                 // users:security
     canReadCredentials: admin,             // credentials:read (masked values and history)
     canWriteCredentials: superAdmin,       // credentials:write (change keys, test email)
