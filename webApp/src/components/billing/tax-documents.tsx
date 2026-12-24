@@ -15,7 +15,8 @@ import { dateTime } from '@/lib/format';
 import type { Organization, TaxDocumentAdmin, TaxDocumentStatus } from '@/lib/types';
 
 const LIMIT = 100;
-const STATUSES: { value: TaxDocumentStatus; label: string }[] = [
+const STATUSES: { value: TaxDocumentStatus | 'ALL'; label: string }[] = [
+    { value: 'ALL', label: 'Todas' },
     { value: 'REJECTED', label: 'Rechazadas' },
     { value: 'VOID_REQUIRED', label: 'Por anular en el SRI' },
     { value: 'PENDING', label: 'Por enviar o sin datos fiscales' },
@@ -30,8 +31,8 @@ type Action = { kind: 'reissue' | 'voided'; document: TaxDocumentAdmin };
 /** Facturas electrónicas de los cobros de planes: seguimiento, reemisión y registro de la anulación. El filtro va en `?sri=`. */
 export function TaxDocuments() {
     const [params, setParams] = useSearchParams();
-    const status = STATUSES.find((s) => s.value === params.get('sri'))?.value ?? 'REJECTED';
-    const list = useApi<TaxDocumentAdmin[]>('api/v1/platform/billing/tax-documents', { status, limit: LIMIT });
+    const status = STATUSES.find((s) => s.value === params.get('sri'))?.value ?? 'ALL';
+    const list = useApi<TaxDocumentAdmin[]>('api/v1/platform/billing/tax-documents', { status: status === 'ALL' ? undefined : status, limit: LIMIT });
     const organizations = usePagedList<Organization>('api/v1/organizations', undefined, 200);
     const [action, setAction] = useState<Action | null>(null);
     const names = useMemo(() => new Map(organizations.items.map((o) => [o.id, o.name])), [organizations.items]);

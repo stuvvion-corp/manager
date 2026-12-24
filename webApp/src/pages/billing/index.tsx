@@ -16,11 +16,17 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useApi, usePagedList } from '@/hooks/use-api';
 import { usePermissions } from '@/hooks/use-permissions';
-import { api } from '@/lib/api';
+import { api, errorMessage } from '@/lib/api';
 import { money } from '@/lib/format';
 import type { Invoice, InvoiceReconciliation, RunResult } from '@/lib/types';
 
-type Kind = 'run' | 'issue' | 'pay' | 'void';
+type Kind = 'run' | 'issue' | 'pay' | 'void' | 'sri';
+
+/** Motivos de Management que el operador puede resolver. */
+const SRI_ERRORS: Record<string, string> = {
+    einvoicing_disabled: 'La facturación electrónica está apagada en el servidor (BILLING_EINVOICING_ENABLED).',
+    billing_profile_required: 'El cliente todavía no guardó sus datos fiscales (RUC o cédula, razón social, dirección y correo).',
+};
 type Discrepancy = InvoiceReconciliation['items'][number];
 
 const reconColumns: ColumnDef<Discrepancy>[] = [
@@ -37,6 +43,20 @@ export default function Billing() {
     const recon = useApi<InvoiceReconciliation>('api/v1/platform/billing/reconciliation');
     const [dialog, setDialog] = useState<{ kind: Kind; invoice: Invoice | null } | null>(null);
     const [run, setRun] = useState<RunResult | null>(null);
+    const tax = useApi<{ invoiceId: string }[]>(orgId ? `api/v1/organizations/${orgId}/tax-documents` : null);
+    const [taxVersion, setTaxVersion] = useState(0);
+    const withTax = useMemo(() => new Set((tax.data ?? []).map((d) => d.invoiceId)), [tax.data]);
+    const reloadAll = async () => { setTaxVersion((v) => v + 1); await Promise.all([list.reload(), tax.reload()]); };
+    const emitSri = async () => {
+        if (!inv) return;
+        try {
+            await api.post(`api/v1/platform/billing/tax-documents/${inv.id}/emit`);
+        } catch (e) {
+            const code = Object.keys(SRI_ERRORS).find((k) => errorMessage(e).includes(k));
+            throw code ? new Error(SRI_ERRORS[code]) : e;
+        }
+        await reloadAll();
+    };
     const close = () => setDialog(null);
     const inv = dialog?.invoice ?? null;
 
@@ -63,12 +83,13 @@ export default function Billing() {
                     <Actions>
                         {i.status === 'DRAFT' && <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'issue', invoice: i })}>Emitir</Button>}
                         {i.status === 'ISSUED' && <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'pay', invoice: i })}>Marcar pagada</Button>}
-                        {(i.status === 'DRAFT' || i.status === 'ISSUED') && <Button size="sm" variant="destructive" onClick={() => setDialog({ kind: 'void', invoice: i })}>Anular</Button>}
+                        {i.status === 'PAID' && tax.data && !withTax.has(i.id) && <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'sri', invoice: i })}>Emitir factura SRI</Button>}
+                        {i.status !== 'VOID' && <Button size="sm" variant="destructive" onClick={() => setDialog({ kind: 'void', invoice: i })}>Anular</Button>}
                     </Actions>
                 );
             },
         } as ColumnDef<Invoice>] : []),
-    ], [canBilling]);
+    ], [canBilling, tax.data, withTax]);
 
     return (
         <>
@@ -88,7 +109,7 @@ export default function Billing() {
                 </QueryState>
             )}
 
-            <TaxDocuments />
+            <TaxDocuments key={taxVersion} />
 
             <Card>
                 <CardHeader><CardTitle>Conciliación de facturas</CardTitle></CardHeader>
@@ -101,9 +122,11 @@ export default function Billing() {
             </Card>
 
             <RunDialog orgId={orgId} open={dialog?.kind === 'run'} onOpenChange={(o) => !o && close()} onResult={(r) => { setRun(r); void list.reload(); void recon.reload(); }} />
-            <VoidDialog invoice={inv} open={dialog?.kind === 'void'} onOpenChange={(o) => !o && close()} onDone={() => void list.reload()} />
+            <VoidDialog invoice={inv} open={dialog?.kind === 'void'} onOpenChange={(o) => !o && close()} onDone={() => void reloadAll()} />
             <ConfirmDialog open={dialog?.kind === 'issue'} onOpenChange={(o) => !o && close()} title="Emitir factura" confirmLabel="Emitir"
                 description={`Se emitirá la factura de ${inv?.period}. Dejará de ser un borrador.`} onConfirm={() => transition('issue')} />
+            <ConfirmDialog open={dialog?.kind === 'sri'} onOpenChange={(o) => !o && close()} title="Emitir factura electrónica" confirmLabel="Emitir"
+                description={`Se enviará al SRI la factura del cobro de ${inv?.period}, con los datos fiscales actuales del cliente.`} onConfirm={emitSri} />
             <ConfirmDialog open={dialog?.kind === 'pay'} onOpenChange={(o) => !o && close()} title="Marcar como pagada" confirmLabel="Marcar pagada"
                 description={`Se registrará el pago de la factura de ${inv?.period}.`} onConfirm={() => transition('pay')} />
         </>
