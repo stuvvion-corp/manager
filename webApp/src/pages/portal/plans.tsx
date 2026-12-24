@@ -13,6 +13,7 @@ import { t } from '@/i18n';
 import { usePortal } from '@/layouts/portal-layout';
 import { api, errorMessage } from '@/lib/api';
 import { PayInvoiceDrawer } from '@/components/portal/pay-invoice-drawer';
+import { AutoRenewalCard } from '@/components/portal/auto-renewal-card';
 import { clearIntent, isOwner, money, type Invoice, type PlanGrant, type PublishedPlan, type TenantApp } from '@/lib/portal';
 import { cn } from '@/lib/utils';
 
@@ -72,6 +73,7 @@ export default function PortalPlans() {
     const [done, setDone] = useState(false);
     const canChange = isOwner(profile);
     const [paying, setPaying] = useState<Invoice | null>(null);
+    const [renewalSeq, setRenewalSeq] = useState(0);
     const [payError, setPayError] = useState<string | null>(null);
 
     // Plan chosen on the public site: once the plans are loaded, open its contract step (only for a first contract).
@@ -118,6 +120,7 @@ export default function PortalPlans() {
                         {current && <p className="text-right text-2xl font-semibold">{priceOf(current)}<span className="text-sm font-normal text-muted-foreground"> {periodOf(current)}</span></p>}
                     </section>
                 )}
+                {sub && canChange && profile && <AutoRenewalCard key={renewalSeq} organizationId={profile.organizationId} appKey={appKey} periodEnd={sub.periodEnd ?? null} />}
                 {!canChange && <Alert>{t('onlyOwnerChanges')}</Alert>}
                 {items.length === 0 && <p className="text-sm text-muted-foreground">{t('plansEmpty')}</p>}
                 {hasYear && hasMonth && (
@@ -182,7 +185,7 @@ export default function PortalPlans() {
                     onClose={() => setPick(null)} onDone={() => { const first = !sub; setDone(true); apps.reload(); plans.reload(); if (first && pick.price.amountMinor > 0) void startPayment(pick); }}
                 />
             )}
-            <PayInvoiceDrawer invoice={paying} userId={profile?.organizationId ?? ''} email={profile?.email ?? ''} onClose={() => setPaying(null)} onPaid={() => { apps.reload(); plans.reload(); }} />
+            <PayInvoiceDrawer invoice={paying} userId={profile?.organizationId ?? ''} email={profile?.email ?? ''} onClose={() => setPaying(null)} onPaid={() => { apps.reload(); plans.reload(); setRenewalSeq((n) => n + 1); }} />
         </div>
     );
 }
