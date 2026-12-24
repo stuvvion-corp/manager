@@ -33,14 +33,14 @@ export function VoidDialog({ invoice, open, onOpenChange, onDone }: { invoice: I
     <FormDialog
       open={open} onOpenChange={onOpenChange} title="Anular factura" submitLabel="Anular" canSubmit={!!invoice && reason.trim().length > 0}
       description={invoice?.status === 'PAID'
-        ? 'Solo para cobros marcados pagados a mano: si se cobró con tarjeta, reembólsalo desde Pagos. Si la factura SRI ya se envió, anúlala también en el portal del SRI. El período queda libre para generarlo de nuevo.'
+        ? 'Anular no devuelve el dinero. Un cobro con tarjeta que aún se puede reembolsar (48 h) se anula desde Pagos; aquí se anulan los marcados a mano, ya reembolsados o fuera de ese plazo. Si la factura SRI ya se envió, anúlala también en el portal del SRI. El período queda libre para generarlo de nuevo.'
         : 'La anulación es definitiva y queda registrada en auditoría. El período queda libre para generarlo de nuevo.'}
       onSubmit={async () => {
         if (!invoice) return;
         try {
           await api.post(`api/v1/platform/billing/invoices/${invoice.id}/void`, { expectedVersion: invoice.version, reason: reason.trim() });
         } catch (e) {
-          throw errorMessage(e).includes('refunding') ? new Error('Este cobro se hizo por pasarela: reembólsalo desde Pagos y la factura se anula sola.') : e;
+          throw errorMessage(e).includes('refunding') ? new Error('Este cobro con tarjeta todavía se puede reembolsar: hazlo desde Pagos y la factura se anula sola.') : e;
         }
         setReason(''); onDone();
       }}
