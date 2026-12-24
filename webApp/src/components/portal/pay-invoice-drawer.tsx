@@ -1,96 +1,154 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Lock, ReceiptText, RefreshCw } from 'lucide-react';
+import { BillingProfileForm } from '@/components/portal/billing-profile-form';
+import { OWN_CARD_FORM, OwnCardForm } from '@/components/portal/own-card-form';
+import { ThreeDsFrame } from '@/components/portal/three-ds-frame';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
-import { useIsMobile } from '@/hooks/use-mobile';
-import { cn } from '@/lib/utils';
-import { CreditCard, Lock, Wallet } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { api, errorMessage } from '@/lib/api';
-import { tokenizeCard, type NuveiClientConfig } from '@/lib/paymentez';
-import { BillingProfileForm } from '@/components/portal/billing-profile-form';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { t } from '@/i18n';
-import { money, type BillingProfileState, type Invoice } from '@/lib/portal';
+import { api, errorMessage } from '@/lib/api';
+import { browserInfo, openCheckout, showCardForm, type PaymentResult, type SavedCard, type ThreeDs } from '@/lib/nuvei';
+import type { NuveiClientConfig } from '@/lib/paymentez';
+import { RENEWAL_TERMS_VERSION, money, periodLabel, type BillingProfileState, type Invoice, type RenewalOffer } from '@/lib/portal';
+import { cn } from '@/lib/utils';
 
-type Result = { paymentId: string; provider: string; status: 'SUCCEEDED' | 'DECLINED' | 'PENDING'; message: string | null };
+const CARD_FORM = 'nuvei-card-form';
+type Mode = 'renew' | 'once';
 
-const fmtNumber = (v: string) => v.replace(/\D/g, '').slice(0, 19).replace(/(.{4})/g, '$1 ').trim();
-const fmtExpiry = (v: string) => { const d = v.replace(/\D/g, '').slice(0, 4); return d.length <= 2 ? d : `${d.slice(0, 2)}/${d.slice(2)}`; };
-
-type Brand = 'visa' | 'mastercard' | 'amex' | 'other';
-const brandOf = (n: string): Brand => { const d = n.replace(/\s/g, ''); if (/^4/.test(d)) return 'visa'; if (/^(5[1-5]|2[2-7])/.test(d)) return 'mastercard'; if (/^3[47]/.test(d)) return 'amex'; return 'other'; };
-const brandLabel: Record<Brand, string> = { visa: 'VISA', mastercard: 'Mastercard', amex: 'AMEX', other: '' };
-
-const METHODS = [
-    { id: 'card', label: 'Tarjeta', icon: CreditCard, enabled: true },
-    { id: 'paypal', label: 'PayPal', icon: Wallet, enabled: false },
-    { id: 'apple', label: 'Apple Pay', icon: Wallet, enabled: false },
-    { id: 'google', label: 'Google Pay', icon: Wallet, enabled: false },
-] as const;
-
-/** Vista previa plana de la tarjeta (sin degradados). */
-function CardPreview({ number, holder, expiry, brand }: { number: string; holder: string; expiry: string; brand: Brand }) {
-    const digits = number.replace(/\s/g, '');
-    const shown = (digits + '•'.repeat(16)).slice(0, 16).replace(/(.{4})/g, '$1 ').trim();
-    return (
-        <div className="rounded-xl border bg-primary p-5 text-primary-foreground" aria-hidden="true">
-            <div className="flex items-center justify-between text-xs opacity-80"><span>Tarjeta de crédito / débito</span><span className="font-semibold">{brandLabel[brand]}</span></div>
-            <div className="mt-6 font-mono text-lg tracking-widest">{shown}</div>
-            <div className="mt-5 flex items-end justify-between text-xs">
-                <div><div className="opacity-70">Titular</div><div className="max-w-[12rem] truncate font-medium uppercase">{holder || 'Nombre apellido'}</div></div>
-                <div className="text-right"><div className="opacity-70">Vence</div><div className="font-mono font-medium">{expiry || 'MM/AA'}</div></div>
-            </div>
-        </div>
-    );
-}
-
-/** Cobro directo con tarjeta (API Paymentez). El número se tokeniza en el navegador y nunca llega a nuestros servidores. */
+/**
+ * Pago de una factura con los formularios de Nuvei; la tarjeta nunca se escribe en esta app.
+ * - Cuota de una suscripción: se guarda la tarjeta, se paga con 3DS y se aceptan las renovaciones automáticas.
+ * - Pago único: Checkout de Nuvei; la tarjeta no se guarda.
+ */
 export function PayInvoiceDrawer({ invoice, userId, email, onClose, onPaid }: {
     invoice: Invoice | null; userId: string; email: string; onClose: () => void; onPaid: () => void;
 }) {
     const isMobile = useIsMobile();
-    const [method, setMethod] = useState<(typeof METHODS)[number]['id']>('card');
-    const [cfg, setCfg] = useState<NuveiClientConfig | null>(null);
-    const [number, setNumber] = useState(''); const [expiry, setExpiry] = useState(''); const [cvc, setCvc] = useState(''); const [holder, setHolder] = useState('');
-    const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null); const [done, setDone] = useState<Result | null>(null);
+    // undefined mientras se consulta; null si la factura no se puede renovar sola (o no se pudo saber: queda el pago único).
+    const [offer, setOffer] = useState<RenewalOffer | null | undefined>(undefined);
     // Datos fiscales: undefined mientras se consultan; null si no se pudo (Management decide al pagar).
     const [billing, setBilling] = useState<BillingProfileState | null | undefined>(undefined);
+    const [mode, setMode] = useState<Mode>('renew');
+    const [accepted, setAccepted] = useState(false);
+    const [ownValid, setOwnValid] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [checkoutOpen, setCheckoutOpen] = useState(false);
+    const [threeDs, setThreeDs] = useState<{ paymentId: string; action: ThreeDs } | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [done, setDone] = useState<PaymentResult | null>(null);
+    // El SDK de Nuvei retira su formulario al responder: cambiar este número lo vuelve a mostrar.
+    const [cardForm, setCardForm] = useState(0);
+    const sendCard = useRef<(() => void) | null>(null);
+    const [cardReady, setCardReady] = useState(false);
+
     const needsBilling = !!billing && billing.required && !billing.profile;
+    const loading = offer === undefined || billing === undefined;
+    const renewing = !!offer && mode === 'renew';
+    const base = invoice ? `/api/v1/organizations/${invoice.organizationId}` : '';
 
     useEffect(() => {
         if (!invoice) return;
-        setNumber(''); setExpiry(''); setCvc(''); setHolder(''); setError(null); setDone(null); setBilling(undefined);
-        api.get<BillingProfileState>(`/api/v1/organizations/${invoice.organizationId}/billing-profile`).then(setBilling).catch(() => setBilling(null));
-        api.get<NuveiClientConfig>('/api/v1/payments/nuvei/client-config').then(setCfg).catch(() => setError('El pago con tarjeta no está disponible por ahora.'));
+        let live = true;
+        setOffer(undefined); setBilling(undefined); setMode('renew'); setAccepted(false); setBusy(false); setThreeDs(null); setError(null); setDone(null);
+        api.get<BillingProfileState>(`${base}/billing-profile`).then((b) => live && setBilling(b), () => live && setBilling(null));
+        api.get<RenewalOffer>(`${base}/invoices/${invoice.id}/auto-renewal`).then((o) => live && setOffer(o), () => live && setOffer(null));
+        return () => { live = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [invoice]);
 
-    const [mm, yy] = expiry.split('/').map(Number);
-    const valid = number.replace(/\s/g, '').length >= 13 && mm >= 1 && mm <= 12 && yy >= 0 && cvc.length >= 3 && holder.trim().length >= 3;
+    const finish = (r: PaymentResult) => {
+        if (r.status === 'AUTHENTICATION_REQUIRED' && r.threeDs) { setThreeDs({ paymentId: r.paymentId, action: r.threeDs }); return; }
+        setThreeDs(null); setBusy(false);
+        if (r.status === 'DECLINED') { setError(r.message ?? t('payDeclined')); setCardForm((n) => n + 1); return; }
+        setDone(r);
+        if (r.status === 'SUCCEEDED') onPaid();
+    };
+    // Tras salir hacia el banco, un fallo de red no dice si se cobró: se trata como pago en revisión y nunca se invita a pagar otra vez.
+    const unknown = (paymentId: string) => finish({ paymentId, provider: 'nuvei', status: 'PENDING', message: null });
 
-    const submit = async () => {
-        if (!invoice || !cfg || busy || !valid) return;
-        setBusy(true); setError(null);
+    const enroll = async (card: SavedCard) => {
+        if (!invoice || !offer) return;
         try {
-            const token = await tokenizeCard(cfg, userId, email, { number, holder: holder.trim(), expiryMonth: mm, expiryYear: 2000 + yy, cvc });
-            setNumber(''); setCvc(''); // el número ya no se conserva en memoria
-            const r = await api.post<Result>(`/api/v1/organizations/${invoice.organizationId}/invoices/${invoice.id}/pay-card`, { cardToken: token, payerEmail: email });
-            if (r.status === 'DECLINED') setError(r.message ?? 'La tarjeta fue rechazada. Prueba con otra.');
-            else { setDone(r); if (r.status === 'SUCCEEDED') onPaid(); }
-        } catch (e) { setError(errorMessage(e)); }
-        finally { setBusy(false); }
+            finish(await api.post<PaymentResult>(`${base}/invoices/${invoice.id}/auto-renewal`, {
+                cardToken: card.token, cardBrand: card.brand, cardLast4: card.last4, cardExpiry: card.expiry, payerEmail: email,
+                accepted: true, amountMinor: offer.amountMinor, period: offer.period, termsVersion: RENEWAL_TERMS_VERSION, browser: browserInfo(),
+            }));
+        } catch (e) { setError(errorMessage(e)); setBusy(false); setCardForm((n) => n + 1); }
+    };
+    const enrollRef = useRef(enroll);
+    enrollRef.current = enroll;
+
+    const showForm = !!invoice && !loading && !needsBilling && renewing && !done && !threeDs;
+    useEffect(() => {
+        if (!showForm) return;
+        let live = true;
+        setCardReady(false);
+        (async () => {
+            const cfg = await api.get<NuveiClientConfig>('/api/v1/payments/nuvei/client-config');
+            if (!live) return;
+            const send = await showCardForm(cfg, `#${CARD_FORM}`, { id: userId, email }, {
+                card: (c) => void enrollRef.current(c),
+                error: (m) => { setError(m); setBusy(false); setCardForm((n) => n + 1); },
+                incomplete: () => { setError(t('cardIncomplete')); setBusy(false); },
+            });
+            if (live) { sendCard.current = send; setCardReady(true); }
+        })().catch((e) => { if (live) setError(errorMessage(e)); });
+        return () => { live = false; sendCard.current = null; };
+    }, [showForm, cardForm, userId, email]);
+
+    const payOnce = async () => {
+        if (!invoice || busy) return;
+        setBusy(true); setError(null);
+        let paymentId: string | null = null;
+        try {
+            const order = await api.post<{ paymentId: string; reference: string; environment: string }>(`${base}/invoices/${invoice.id}/checkout-modal`, { payerEmail: email });
+            setCheckoutOpen(true);
+            const transactionId = await openCheckout(order.environment, order.reference).finally(() => setCheckoutOpen(false));
+            if (!transactionId) { setError(t('checkoutClosed')); setBusy(false); return; }
+            paymentId = order.paymentId;
+            finish(await api.post<PaymentResult>(`${base}/payments/${order.paymentId}/confirm`, { transactionId }));
+        } catch (e) {
+            if (paymentId) unknown(paymentId);
+            else { setError(errorMessage(e)); setBusy(false); }
+        }
     };
 
+    const payAndRenew = () => {
+        if (busy || !accepted || !sendCard.current) return;
+        setBusy(true); setError(null);
+        try { sendCard.current(); } catch { setBusy(false); setError(t('cardIncomplete')); }
+    };
+
+    const continue3ds = async (step: ThreeDs['step'], cres?: string) => {
+        if (!threeDs) return;
+        try { finish(await api.post<PaymentResult>(`${base}/payments/${threeDs.paymentId}/3ds`, { step, cres })); }
+        catch { unknown(threeDs.paymentId); }
+    };
+
+    const total = invoice ? money(invoice.totalMinor, invoice.currency) : '';
+    const price = offer ? money(offer.amountMinor, offer.currency) : '';
+
     return (
-        <Drawer open={invoice !== null} direction={isMobile ? 'bottom' : 'right'} onOpenChange={(o) => !o && !busy && onClose()}>
+        // Un drawer modal bloquea los clics de toda la página, también en la ventana de Nuvei: se oculta mientras está abierta.
+        <Drawer open={invoice !== null && !checkoutOpen} direction={isMobile ? 'bottom' : 'right'} onOpenChange={(o) => !o && !busy && onClose()}>
             <DrawerContent className="sm:max-w-md">
                 <DrawerHeader>
-                    <DrawerTitle>Pagar factura {invoice?.period}</DrawerTitle>
-                    <DrawerDescription>{invoice ? `Total: ${money(invoice.totalMinor, invoice.currency)}` : ''}</DrawerDescription>
+                    <DrawerTitle>{t('payInvoiceTitle', { period: invoice?.period ?? '' })}</DrawerTitle>
+                    <DrawerDescription>{t('payInvoiceTotal', { total })}</DrawerDescription>
                 </DrawerHeader>
                 <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-2">
                     {done ? (
-                        <Alert role="status">{done.status === 'SUCCEEDED' ? `Pago aprobado. Te enviamos el comprobante por correo.${billing?.required ? ' La factura electrónica llegará en unos minutos.' : ''}` : 'Tu pago está en revisión. Te avisaremos por correo cuando se confirme.'}</Alert>
+                        <Alert role="status">{done.status === 'SUCCEEDED'
+                            ? [t('payApproved'), renewing && t('renewalOn'), billing?.required && t('payTaxDocSoon')].filter(Boolean).join(' ')
+                            : t('payInReview')}</Alert>
+                    ) : threeDs ? (
+                        <ThreeDsFrame threeDs={threeDs.action} onContinue={(step, cres) => void continue3ds(step, cres)} />
+                    ) : loading ? (
+                        <p role="status" className="text-sm text-muted-foreground">{t('preparing')}</p>
                     ) : needsBilling && invoice ? (
                         <>
                             <div><p className="text-sm font-medium">{t('billingDetails')}</p><p className="text-sm text-muted-foreground">{t('billingDetailsHint')}</p></div>
@@ -98,37 +156,46 @@ export function PayInvoiceDrawer({ invoice, userId, email, onClose, onPaid }: {
                         </>
                     ) : (
                         <>
-                            <div role="tablist" aria-label="Método de pago" className="grid grid-cols-2 gap-2">
-                                {METHODS.map((m) => (
-                                    <button key={m.id} type="button" role="tab" aria-selected={method === m.id} disabled={!m.enabled}
-                                        onClick={() => m.enabled && setMethod(m.id)}
-                                        className={cn('flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors', method === m.id ? 'border-primary bg-accent font-medium' : 'text-muted-foreground', !m.enabled && 'cursor-not-allowed opacity-50')}>
-                                        <m.icon className="size-4" /><span>{m.label}</span>
-                                        {!m.enabled && <span className="ml-auto text-[10px] uppercase">Pronto</span>}
-                                    </button>
-                                ))}
-                            </div>
-                            <CardPreview number={number} holder={holder} expiry={expiry} brand={brandOf(number)} />
-                            <form id="pay-card-form" className="space-y-3" onSubmit={(e) => { e.preventDefault(); void submit(); }} autoComplete="off">
-                                <div className="space-y-1.5"><Label htmlFor="pi-holder">Titular</Label><Input id="pi-holder" autoComplete="cc-name" value={holder} onChange={(e) => setHolder(e.target.value)} /></div>
-                                <div className="space-y-1.5"><Label htmlFor="pi-number">Número de tarjeta</Label><Input id="pi-number" inputMode="numeric" autoComplete="cc-number" value={number} onChange={(e) => setNumber(fmtNumber(e.target.value))} placeholder="0000 0000 0000 0000" /></div>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div className="space-y-1.5"><Label htmlFor="pi-exp">Vence (MM/AA)</Label><Input id="pi-exp" inputMode="numeric" autoComplete="cc-exp" value={expiry} onChange={(e) => setExpiry(fmtExpiry(e.target.value))} placeholder="MM/AA" /></div>
-                                    <div className="space-y-1.5"><Label htmlFor="pi-cvc">CVC</Label><Input id="pi-cvc" inputMode="numeric" autoComplete="cc-csc" maxLength={4} value={cvc} onChange={(e) => setCvc(e.target.value.replace(/\D/g, ''))} /></div>
+                            {offer && (
+                                <div role="radiogroup" aria-label={t('payHow')} className="space-y-2">
+                                    {([['renew', RefreshCw, t('payRenew'), t('payRenewHint', { price, period: periodLabel(offer.period) })], ['once', ReceiptText, t('payOnce'), t('payOnceHint')]] as const).map(([id, Icon, label, hint]) => (
+                                        <button key={id} type="button" role="radio" aria-checked={mode === id} disabled={busy} onClick={() => { setMode(id); setError(null); }}
+                                            className={cn('flex w-full items-start gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors', mode === id ? 'border-primary bg-accent' : 'text-muted-foreground')}>
+                                            <Icon className="mt-0.5 size-4 shrink-0" /><span><span className="block font-medium">{label}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>
+                                        </button>
+                                    ))}
                                 </div>
-                                {error && <Alert variant="destructive" role="alert">{error}</Alert>}
-                            </form>
+                            )}
+                            {renewing && offer ? (
+                                <>
+                                    {/* Nuvei pinta aquí su propio formulario; React no debe tocar su contenido. */}
+                                    <div id={CARD_FORM} key={cardForm} className="[&_iframe]:min-h-64 [&_iframe]:w-full" />
+                                    <div className="flex items-start gap-3">
+                                        <Checkbox id="accept-renewal" className="mt-0.5" checked={accepted} disabled={busy} onCheckedChange={(v) => setAccepted(v === true)} />
+                                        <Label htmlFor="accept-renewal" className="block text-sm leading-snug font-normal">{t('renewalConsent', { price, period: periodLabel(offer.period) })}</Label>
+                                    </div>
+                                </>
+                            ) : OWN_CARD_FORM && invoice ? (
+                                <OwnCardForm formId="pay-card-form" invoice={invoice} userId={userId} email={email} onBusy={setBusy} onValid={setOwnValid} onError={setError} onResult={finish} />
+                            ) : (
+                                <p className="text-sm text-muted-foreground">{t('checkoutHint')}</p>
+                            )}
+                            {error && <Alert variant="destructive" role="alert">{error}</Alert>}
                         </>
                     )}
                 </div>
                 <DrawerFooter>
-                    {done ? <Button onClick={onClose}>Cerrar</Button> : (
+                    {done ? <Button onClick={onClose}>{t('close')}</Button> : (
                         <>
-                            {needsBilling
+                            {threeDs ? null : needsBilling
                                 ? <Button key="billing" type="submit" form="billing-profile-form" disabled={busy}>{t('billingDetailsContinue')}</Button>
-                                : <Button key="pay" type="submit" form="pay-card-form" disabled={!valid || !cfg || busy || billing === undefined}>{busy ? 'Procesando…' : `Pagar ${invoice ? money(invoice.totalMinor, invoice.currency) : ''}`}</Button>}
-                            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancelar</Button>
-                            <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" />Cifrado y procesado de forma segura</p>
+                                : renewing
+                                    ? <Button key="renew" disabled={busy || !accepted || !cardReady} onClick={payAndRenew}>{busy ? t('processing') : t('payAmount', { total })}</Button>
+                                    : OWN_CARD_FORM
+                                        ? <Button key="own" type="submit" form="pay-card-form" disabled={busy || loading || !ownValid}>{busy ? t('processing') : t('payAmount', { total })}</Button>
+                                        : <Button key="once" disabled={busy || loading} onClick={() => void payOnce()}>{busy ? t('processing') : t('payAmount', { total })}</Button>}
+                            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('cancel')}</Button>
+                            <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" />{t('paySecure')}</p>
                         </>
                     )}
                 </DrawerFooter>

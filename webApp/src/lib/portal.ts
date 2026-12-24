@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 // Contracts of the customer-portal endpoints (mirror of sharedLogic CustomerModels). Amounts are in minor units.
 export type TenantProfile = { userId: string; email: string; displayName: string; role: string; emailVerified: boolean; organizationId: string; organizationSlug: string; organizationName: string; lastLoginAt?: string | null };
 export type TenantSubscription = { subscriptionId: string; planVersionId: string; status: string; periodEnd?: string | null; cancelAtPeriodEnd?: boolean; pendingPlanVersionId?: string | null };
@@ -10,6 +12,16 @@ export type TenantMember = { id: string; email: string; displayName: string; rol
 export type TenantRole = 'OWNER' | 'MEMBER';
 export const isOwner = (p: { role: string } | null | undefined) => p?.role === 'OWNER';
 export type Invoice = { id: string; organizationId: string; period: string; status: string; currency: string; totalMinor: number };
+
+/** Automatic renewal of a subscription: what the customer accepts when paying an invoice, and its state afterwards. */
+export type RenewalOffer = { amountMinor: number; currency: string; period: string };
+export type AutoRenewal = RenewalOffer & {
+  status: 'PENDING' | 'ACTIVE' | 'FAILED' | 'CANCELLED'; nextChargeAt?: string | null;
+  cardBrand?: string | null; cardLast4?: string | null; cardExpiry?: string | null; reason?: string | null;
+};
+/** Version of the text the customer accepts (`renewalConsent`): change it whenever that text changes. */
+export const RENEWAL_TERMS_VERSION = '2026-12-24';
+export const periodLabel = (period: string) => (period === 'YEAR' ? t('everyYear') : t('everyMonth'));
 
 /** Who the electronic invoice is issued to. `required`: Management does not take payments without it. */
 export type TaxIdType = 'RUC' | 'CEDULA' | 'PASSPORT' | 'FOREIGN_ID';

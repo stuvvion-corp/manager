@@ -24,7 +24,7 @@ const taxDocLabel = (d: TaxDocument) => {
     }
 };
 
-/** Pago con tarjeta por la API directa de Nuvei: el SDK tokeniza en el navegador y esta app nunca envía el número a nuestro backend. */
+/** Facturas del cliente. Se pagan en los formularios de Nuvei: esta app nunca ve el número de la tarjeta. */
 export default function PortalBilling() {
     const { profile, profileLoading, profileError, reloadProfile } = usePortal();
     const org = profile?.organizationId ?? null;
