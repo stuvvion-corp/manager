@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Lock, ReceiptText, RefreshCw } from 'lucide-react';
 import { BillingProfileForm } from '@/components/portal/billing-profile-form';
 import { OWN_CARD_FORM, OwnCardForm } from '@/components/portal/own-card-form';
+import { SecureCard } from '@/components/portal/secure-card';
 import { ThreeDsFrame } from '@/components/portal/three-ds-frame';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, D
 import { Label } from '@/components/ui/label';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { t } from '@/i18n';
-import { api, errorMessage } from '@/lib/api';
+import { ApiError, api, errorMessage } from '@/lib/api';
 import { browserInfo, openCheckout, showCardForm, type PaymentResult, type SavedCard, type ThreeDs } from '@/lib/nuvei';
 import type { NuveiClientConfig } from '@/lib/paymentez';
 import { RENEWAL_TERMS_VERSION, money, periodLabel, type BillingProfileState, type Invoice, type RenewalOffer } from '@/lib/portal';
@@ -42,6 +43,7 @@ export function PayInvoiceDrawer({ invoice, userId, email, onClose, onPaid }: {
     const [done, setDone] = useState<PaymentResult | null>(null);
     // El SDK de Nuvei retira su formulario al responder: cambiar este número lo vuelve a mostrar.
     const [cardForm, setCardForm] = useState(0);
+    const [card, setCard] = useState<SavedCard | null>(null);
     const sendCard = useRef<(() => void) | null>(null);
     const [cardReady, setCardReady] = useState(false);
 
@@ -72,12 +74,17 @@ export function PayInvoiceDrawer({ invoice, userId, email, onClose, onPaid }: {
 
     const enroll = async (card: SavedCard) => {
         if (!invoice || !offer) return;
+        setCard(card);
         try {
             finish(await api.post<PaymentResult>(`${base}/invoices/${invoice.id}/auto-renewal`, {
                 cardToken: card.token, cardBrand: card.brand, cardLast4: card.last4, cardExpiry: card.expiry, payerEmail: email,
                 accepted: true, amountMinor: offer.amountMinor, period: offer.period, termsVersion: RENEWAL_TERMS_VERSION, browser: browserInfo(),
             }));
-        } catch (e) { setError(errorMessage(e)); setBusy(false); setCardForm((n) => n + 1); }
+        } catch (e) {
+            // 4xx: se rechazó antes de cobrar; 503: no salió hacia el procesador. En el resto pudo cobrarse.
+            if (!(e instanceof ApiError) || (e.status !== 503 && (e.status < 400 || e.status >= 500))) { unknown(''); return; }
+            setError(e.status === 503 ? t('payNotSent') : e.message); setBusy(false); setCardForm((n) => n + 1);
+        }
     };
     const enrollRef = useRef(enroll);
     enrollRef.current = enroll;
@@ -86,7 +93,7 @@ export function PayInvoiceDrawer({ invoice, userId, email, onClose, onPaid }: {
     useEffect(() => {
         if (!showForm) return;
         let live = true;
-        setCardReady(false);
+        setCardReady(false); setCard(null);
         (async () => {
             const cfg = await api.get<NuveiClientConfig>('/api/v1/payments/nuvei/client-config');
             if (!live) return;
@@ -168,8 +175,7 @@ export function PayInvoiceDrawer({ invoice, userId, email, onClose, onPaid }: {
                             )}
                             {renewing && offer ? (
                                 <>
-                                    {/* Nuvei pinta aquí su propio formulario; React no debe tocar su contenido. */}
-                                    <div id={CARD_FORM} key={cardForm} className="[&_iframe]:min-h-64 [&_iframe]:w-full" />
+                                    <SecureCard formId={CARD_FORM} formKey={cardForm} card={card} caption={`${price} ${periodLabel(offer.period)}`} />
                                     <div className="flex items-start gap-3">
                                         <Checkbox id="accept-renewal" className="mt-0.5" checked={accepted} disabled={busy} onCheckedChange={(v) => setAccepted(v === true)} />
                                         <Label htmlFor="accept-renewal" className="block text-sm leading-snug font-normal">{t('renewalConsent', { price, period: periodLabel(offer.period) })}</Label>

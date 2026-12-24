@@ -41,6 +41,9 @@ function loadScript(file: string): Promise<void> {
     return p;
 }
 
+/** Lo único del aspecto que Nuvei deja cambiar en su formulario. */
+const ICON_COLOUR = '#18181b';
+
 const locale = () => (navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en');
 
 /** Abre el Checkout de Nuvei. Devuelve el id de la transacción, o null si el cliente lo cerró sin pagar. */
@@ -80,7 +83,7 @@ export async function showCardForm(cfg: NuveiClientConfig, container: string, us
     on: { card: (c: SavedCard) => void; error: (message: string) => void; incomplete: () => void }): Promise<() => void> {
     const sdk = await tokenizer(cfg);
     sdk.generate_tokenize(
-        { locale: locale(), user, configuration: { default_country: 'ECU' } }, container,
+        { locale: locale(), user, configuration: { default_country: 'ECU', icon_colour: ICON_COLOUR } }, container,
         (r) => { const c = savedCard(r); if (typeof c === 'string') on.error(c); else on.card(c); },
         () => on.incomplete(),
     );
