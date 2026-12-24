@@ -32,7 +32,6 @@ import org.stuvvion.manager.features.dashboard.DashboardScreen
 import org.stuvvion.manager.features.impersonations.ImpersonationsScreen
 import org.stuvvion.manager.features.incidents.IncidentsScreen
 import org.stuvvion.manager.features.integrations.IntegrationsScreen
-import org.stuvvion.manager.features.observability.ObservabilityScreen
 import org.stuvvion.manager.features.organizations.OrganizationsScreen
 import org.stuvvion.manager.features.organizations.OrganizationsViewModel
 import org.stuvvion.manager.features.payments.PaymentsScreen
@@ -49,7 +48,7 @@ import org.stuvvion.manager.ui.TabItem
 enum class Route(val title: String, val glyph: String) {
     Dashboard("Inicio", "▦"), Organizations("Clientes", "◍"), Incidents("Incidentes", "△"),
     Applications("Aplicaciones", "▣"), Plans("Planes", "≣"), Subscriptions("Suscripciones", "◈"), Usage("Consumo", "◔"),
-    Billing("Facturación", "▤"), Payments("Pagos", "◉"), Observability("Observabilidad", "∿"), Approvals("Aprobaciones", "✓"), Integrations("Integraciones", "⌘"),
+    Billing("Facturación", "▤"), Payments("Pagos", "◉"), Approvals("Aprobaciones", "✓"), Integrations("Integraciones", "⌘"),
     Impersonations("Impersonación", "☺"), Audit("Auditoría", "☰"), Settings("Ajustes", "⚙"),
 }
 
@@ -64,7 +63,6 @@ fun AppNavigation(user: SessionUser, container: AppContainer, currentPeriod: Str
         Route.Dashboard, Route.Settings -> true
         Route.Billing -> perms.canBilling
         Route.Audit -> perms.canAudit
-        Route.Observability -> perms.canOperate
         Route.Impersonations -> perms.canReadImpersonation
         else -> perms.canReadPlatform
     }
@@ -97,7 +95,6 @@ fun AppNavigation(user: SessionUser, container: AppContainer, currentPeriod: Str
                     Route.Usage -> UsageScreen(container)
                     Route.Billing -> BillingScreen(container, perms)
                     Route.Payments -> PaymentsScreen(container, perms)
-                    Route.Observability -> ObservabilityScreen(container, onPayments = { route = Route.Payments }, onIncidents = { route = Route.Incidents })
                     Route.Approvals -> ApprovalsScreen(container, perms, user.username)
                     Route.Integrations -> IntegrationsScreen(container, perms)
                     Route.Impersonations -> ImpersonationsScreen(container, perms)

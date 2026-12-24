@@ -11,12 +11,11 @@ Leyenda: ✔ existe en código · rol = quién la ve (la UI solo oculta; **Manag
 | Planes y versiones | `plans` (+`show`) ✔ | `plans/PlansScreen` ✔ | `PlansViews` ✔ | lectura plataforma; escritura `platform-admin` |
 | Suscripciones | `subscriptions` ✔ | `subscriptions/SubscriptionsScreen` ✔ | `SubscriptionsView` ✔ | lectura plataforma |
 | Consumo | `usage` ✔ | `usage/UsageScreen` ✔ | `UsageView` ✔ | lectura plataforma |
-| Facturación (en web, también facturas electrónicas: volver a emitir y registrar anulación) | `billing` ✔ | `billing/BillingScreen` ✔ | `BillingView` ✔ | `platform-billing` |
+| Facturación | `billing` ✔ | `billing/BillingScreen` ✔ | `BillingView` ✔ | `platform-billing` |
 | Pagos, reembolsos, conciliación | `payments` ✔ | `payments/PaymentsScreen` ✔ | `OpsViews` ✔ | lectura plataforma; reembolso con doble aprobación |
 | Auditoría | `audit` ✔ | `audit/AuditScreen` ✔ | `ApplicationsAuditViews` ✔ | auditoría |
 | Aprobaciones | `approvals` ✔ | `approvals/ApprovalsScreen` ✔ | `OpsViews` ✔ | lectura plataforma |
 | Incidentes (+detalle) | `incidents` (+`show`) ✔ | `incidents/IncidentsScreen` ✔ | `OpsViews` ✔ | lectura plataforma |
-| Observabilidad (pendientes, cobros, facturas electrónicas, API) | `observability` ✔ | `observability/ObservabilityScreen` ✔ | `ObservabilityView` (sin compilar en Xcode) | `platform-admin` |
 | Impersonación | `impersonations` ✔ | `impersonations/ImpersonationsScreen` ✔ | `OpsViews` ✔ | lectura impersonación |
 | Integraciones | `integrations` ✔ | `integrations/IntegrationsScreen` ✔ | `OpsViews` ✔ | lectura plataforma |
 | Ajustes: perfil, seguridad (contraseña, TOTP, códigos, sesiones), apariencia, dispositivos | `settings/*` ✔ | `settings/SettingsScreen`, `AdminSecurity` ✔ | `SettingsView`, `AdminSecurityView` ✔ | todos |

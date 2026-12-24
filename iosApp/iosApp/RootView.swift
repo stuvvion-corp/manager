@@ -5,7 +5,7 @@ private enum MainTab: Hashable {
     case home, customers, incidents, more
     case applications, plans, subscriptions, usage
     case billing, payments
-    case observability, approvals, integrations, impersonations, audit
+    case approvals, integrations, impersonations, audit
     case settings
 
     /// Secciones que en el teléfono se abren desde "Más".
@@ -57,9 +57,6 @@ struct RootView: View {
                 .hidden(!wide)
 
                 TabSection("Operaciones") {
-                    if perms.canOperate {
-                        Tab("Observabilidad", systemImage: "waveform.path.ecg", value: MainTab.observability) { page { ObservabilityView(perms: perms) } }
-                    }
                     Tab("Aprobaciones", systemImage: "checkmark.seal", value: MainTab.approvals) { page { ApprovalsView(perms: perms, me: username) } }
                     Tab("Integraciones", systemImage: "link", value: MainTab.integrations) { page { IntegrationsView(perms: perms) } }
                     if perms.canReadImpersonation {
@@ -114,7 +111,6 @@ private struct MoreView: View {
                     NavigationLink("Pagos") { PaymentsView(perms: perms) }
                 }
                 Section("Operaciones") {
-                    if perms.canOperate { NavigationLink("Observabilidad") { ObservabilityView(perms: perms) } }
                     NavigationLink("Aprobaciones") { ApprovalsView(perms: perms, me: username) }
                     NavigationLink("Integraciones") { IntegrationsView(perms: perms) }
                     if perms.canReadImpersonation { NavigationLink("Impersonación") { ImpersonationsView(perms: perms) } }

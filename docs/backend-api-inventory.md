@@ -37,7 +37,6 @@ Estructura por contexto: `domain/{model,service}` · `application/{port/input,po
 | billing | GET `/api/v1/platform/billing/reconciliation` | billing:read | `afterId`, `limit`(200) |
 | billing | PUT `/platform/billing/rates`; POST `/runs`, `/invoices/{id}/issue|pay|void` | billing:write | `runs` requiere `period` |
 | billing | GET `/api/v1/platform/billing/tax-documents`; POST `/{invoiceId}/reissue|voided` | billing:read / billing:write | `status`, `limit`; facturas electrónicas de los cobros |
-| observability | GET `/api/v1/platform/observability/overview`, `/requests` | platform:operate | `period=24h|7d|30d`; `status`, `before`, `limit` |
 | audit | GET `/api/v1/audit-events` | audit:read | **solo** `organizationId`, `cursor`, `limit` |
 | ops | GET `/actuator/health/**` público; resto `/actuator/**` | platform:operate; `/prometheus` Basic (rol METRICS) | exposición: health,info,metrics,prometheus |
 
