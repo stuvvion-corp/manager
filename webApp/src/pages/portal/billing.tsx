@@ -1,3 +1,4 @@
+import { AutoRenewalCard } from '@/components/portal/auto-renewal-card';
 import { useState } from 'react';
 import { BillingProfileForm, idTypeLabel } from '@/components/portal/billing-profile-form';
 import { PayInvoiceDrawer } from '@/components/portal/pay-invoice-drawer';
@@ -12,7 +13,7 @@ import { useApi } from '@/hooks/use-api';
 import { t } from '@/i18n';
 import { usePortal } from '@/layouts/portal-layout';
 import { api, errorMessage } from '@/lib/api';
-import { isOwner, money, type BillingProfileState, type Invoice, type TaxDocument } from '@/lib/portal';
+import { isOwner, money, type BillingProfileState, type Invoice, type TaxDocument, type TenantApp } from '@/lib/portal';
 
 const taxDocLabel = (d: TaxDocument) => {
     if (d.needsProfile) return t('taxDocNeedsProfile');
@@ -32,6 +33,9 @@ export default function PortalBilling() {
     // Si estas dos fallan, la lista de facturas sigue sirviendo.
     const billing = useApi<BillingProfileState>(org ? `/api/v1/organizations/${org}/billing-profile` : null);
     const documents = useApi<TaxDocument[]>(org ? `/api/v1/organizations/${org}/tax-documents` : null);
+    const apps = useApi<TenantApp[]>('/api/v1/tenant/apps');
+    // Cambia tras cada pago para volver a leer la tarjeta guardada.
+    const [renewalSeq, setRenewalSeq] = useState(0);
     const [paying, setPaying] = useState<Invoice | null>(null);
     const [editing, setEditing] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -61,6 +65,13 @@ export default function PortalBilling() {
                         {canManage && <Button variant="outline" onClick={() => setEditing(true)}>{details ? t('billingDetailsEdit') : t('billingDetailsAdd')}</Button>}
                     </CardContent>
                 </Card>
+            )}
+            {canManage && org && (
+                <div className="mb-3 space-y-3 empty:hidden">
+                    {(apps.data ?? []).filter((a) => a.subscription).map((a) => (
+                        <AutoRenewalCard key={`${a.appKey}-${renewalSeq}`} organizationId={org} appKey={a.appKey} appName={a.name} periodEnd={a.subscription?.periodEnd ?? null} />
+                    ))}
+                </div>
             )}
             <QueryState loading={profileLoading || invoices.loading} error={profileError ?? invoices.error} onRetry={() => { reloadProfile(); invoices.reload(); }}>
                 {invoices.data && invoices.data.items.length === 0 && <p className="text-sm text-muted-foreground">{t('billingEmpty')}</p>}
@@ -97,7 +108,7 @@ export default function PortalBilling() {
                 </Dialog>
             )}
             <PayInvoiceDrawer invoice={paying} userId={profile?.organizationId ?? ''} email={profile?.email ?? ''} onClose={() => { setPaying(null); void billing.reload(); }}
-                onPaid={() => { void invoices.reload(); void documents.reload(); }} />
+                onPaid={() => { void invoices.reload(); void documents.reload(); setRenewalSeq((n) => n + 1); }} />
         </>
     );
 }
