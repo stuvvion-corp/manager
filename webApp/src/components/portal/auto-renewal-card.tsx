@@ -19,7 +19,7 @@ const describe = (r: AutoRenewal) => {
 };
 
 /** Renovación automática de una suscripción: qué se cobrará, con qué tarjeta y cómo desactivarla. No se muestra si nunca se aceptó. */
-export function AutoRenewalCard({ organizationId, appKey, periodEnd }: { organizationId: string; appKey: string; periodEnd: string | null }) {
+export function AutoRenewalCard({ organizationId, appKey, appName, periodEnd }: { organizationId: string; appKey: string; appName?: string; periodEnd: string | null }) {
     const path = `/api/v1/organizations/${organizationId}/apps/${appKey}/auto-renewal`;
     const renewal = useApi<AutoRenewal>(path);
     const [asking, setAsking] = useState(false);
@@ -39,9 +39,9 @@ export function AutoRenewalCard({ organizationId, appKey, periodEnd }: { organiz
     return (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
             <div className="min-w-0 space-y-1">
-                <p className="flex items-center gap-2 font-semibold">{t('renewalTitle')} <StatusBadge value={r.status} /></p>
+                <p className="flex items-center gap-2 font-semibold">{t('renewalTitle')}{appName && ` · ${appName}`} <StatusBadge value={r.status} /></p>
                 <p className="text-sm text-muted-foreground">{describe(r)}</p>
-                {r.status !== 'CANCELLED' && r.cardLast4 && <p className="text-sm text-muted-foreground">{t('renewalCard', { last4: r.cardLast4 })}</p>}
+                {r.status !== 'CANCELLED' && <p className="text-sm text-muted-foreground">{r.cardLast4 ? t('renewalCard', { last4: r.cardLast4 }) : t('renewalCardSaved')}</p>}
             </div>
             {r.status !== 'CANCELLED' && <Button variant="outline" onClick={() => { setError(null); setAsking(true); }}>{t('renewalTurnOff')}</Button>}
             {asking && (
