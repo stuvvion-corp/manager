@@ -45,6 +45,8 @@ export function PayInvoiceDrawer({ invoice, userId, email, onClose, onPaid }: {
     const [cardForm, setCardForm] = useState(0);
     const [card, setCard] = useState<SavedCard | null>(null);
     const sendCard = useRef<(() => void) | null>(null);
+    /** Hay un alta en curso: si la tarjeta llega dos veces, no se envía otra. */
+    const enrolling = useRef(false);
     const [cardReady, setCardReady] = useState(false);
 
     const needsBilling = !!billing && billing.required && !billing.profile;
@@ -73,7 +75,8 @@ export function PayInvoiceDrawer({ invoice, userId, email, onClose, onPaid }: {
     const unknown = (paymentId: string) => finish({ paymentId, provider: 'nuvei', status: 'PENDING', message: null });
 
     const enroll = async (card: SavedCard) => {
-        if (!invoice || !offer) return;
+        if (!invoice || !offer || enrolling.current) return;
+        enrolling.current = true;
         setCard(card);
         try {
             finish(await api.post<PaymentResult>(`${base}/invoices/${invoice.id}/auto-renewal`, {
@@ -81,9 +84,17 @@ export function PayInvoiceDrawer({ invoice, userId, email, onClose, onPaid }: {
                 accepted: true, amountMinor: offer.amountMinor, period: offer.period, termsVersion: RENEWAL_TERMS_VERSION, browser: browserInfo(),
             }));
         } catch (e) {
+            // Chocó con otra petición igual, que es la que cobra: no es un rechazo ni hay que ofrecer pagar otra vez.
+            if (e instanceof ApiError && e.status === 409 && e.message.includes('modified concurrently')) {
+                setBusy(false);
+                setDone((current) => current ?? { paymentId: '', provider: 'nuvei', status: 'PENDING', message: null });
+                return;
+            }
             // 4xx: se rechazó antes de cobrar; 503: no salió hacia el procesador. En el resto pudo cobrarse.
             if (!(e instanceof ApiError) || (e.status !== 503 && (e.status < 400 || e.status >= 500))) { unknown(''); return; }
             setError(e.status === 503 ? t('payNotSent') : e.message); setBusy(false); setCardForm((n) => n + 1);
+        } finally {
+            enrolling.current = false;
         }
     };
     const enrollRef = useRef(enroll);
