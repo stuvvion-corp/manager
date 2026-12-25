@@ -1,4 +1,5 @@
 import { ChevronsUpDown, LogOut, Moon, Settings, Sun } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -35,11 +36,32 @@ function resolveDisplayName(snap: unknown): string {
 export function NavUser() {
     const snap = useSession();
     const { roles } = usePermissions();
+    const roleLabels = roles.map((r) => r.replace('platform-', ''));
+    return (
+        <UserMenu
+            name={resolveDisplayName(snap) || 'Usuario'}
+            subtitle={roleLabels.join(', ') || 'Sin roles'}
+            details={
+                <div className="flex flex-wrap gap-1">
+                    {roleLabels.length === 0
+                        ? <span className="text-xs text-muted-foreground">Sin roles de plataforma</span>
+                        : roleLabels.map((r) => <Badge key={r} variant="secondary">{r}</Badge>)}
+                </div>
+            }
+            labels={{ light: 'Tema claro', dark: 'Tema oscuro', signOut: 'Cerrar sesión' }}
+        >
+            <DropdownMenuItem asChild><Link to="/settings/profile"><Settings />Ajustes</Link></DropdownMenuItem>
+        </UserMenu>
+    );
+}
+
+/** Account menu at the foot of the sidebar, shared by the staff console and the customer portal. `children` are its own links. */
+export function UserMenu({ name, subtitle, details, labels, children }: {
+    name: string; subtitle: string; details?: ReactNode; labels: { light: string; dark: string; signOut: string }; children: ReactNode;
+}) {
     const { state } = useSidebar();
     const isMobile = useIsMobile();
     const { theme, toggle } = useAppearance();
-    const name = resolveDisplayName(snap) || 'Usuario';
-    const roleLabels = roles.map((r) => r.replace('platform-', ''));
     return (
         <SidebarMenu>
             <SidebarMenuItem>
@@ -49,7 +71,7 @@ export function NavUser() {
                             <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold uppercase text-primary-foreground">{initials(name)}</div>
                             <div className="grid flex-1 text-left text-sm leading-tight">
                                 <span className="truncate font-medium">{name}</span>
-                                <span className="truncate text-xs text-muted-foreground">{roleLabels.join(', ') || 'Sin roles'}</span>
+                                <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
                             </div>
                             <ChevronsUpDown className="ml-auto size-4" />
                         </DropdownMenuTrigger>
@@ -58,17 +80,13 @@ export function NavUser() {
                         <DropdownMenuGroup>
                             <DropdownMenuLabel className="space-y-1">
                                 <div className="truncate text-sm font-medium">{name}</div>
-                                <div className="flex flex-wrap gap-1">
-                                    {roleLabels.length === 0
-                                        ? <span className="text-xs text-muted-foreground">Sin roles de plataforma</span>
-                                        : roleLabels.map((r) => <Badge key={r} variant="secondary">{r}</Badge>)}
-                                </div>
+                                {details}
                             </DropdownMenuLabel>
                         </DropdownMenuGroup>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild><Link to="/settings/profile"><Settings />Ajustes</Link></DropdownMenuItem>
-                        <DropdownMenuItem onClick={toggle}>{theme === 'dark' ? <Sun /> : <Moon />}{theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => void signOutEverywhere()}><LogOut />Cerrar sesión</DropdownMenuItem>
+                        {children}
+                        <DropdownMenuItem onClick={toggle}>{theme === 'dark' ? <Sun /> : <Moon />}{theme === 'dark' ? labels.light : labels.dark}</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => void signOutEverywhere()}><LogOut />{labels.signOut}</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </SidebarMenuItem>

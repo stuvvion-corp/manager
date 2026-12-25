@@ -1,13 +1,18 @@
-import { AutoRenewalCard } from '@/components/portal/auto-renewal-card';
+import type { ColumnDef } from '@tanstack/react-table';
+import { FileText } from 'lucide-react';
 import { useState } from 'react';
+import { Panel } from '@/components/glass';
+import { AutoRenewalCard } from '@/components/portal/auto-renewal-card';
 import { BillingProfileForm, idTypeLabel } from '@/components/portal/billing-profile-form';
 import { PayInvoiceDrawer } from '@/components/portal/pay-invoice-drawer';
+import { PortalStatus } from '@/components/portal/portal-status';
 import { PageHeader } from '@/components/shared/page-header';
 import { QueryState } from '@/components/shared/query-state';
-import { StatusBadge } from '@/components/shared/status-badge';
+import { Metrics } from '@/components/shared/dashboard-parts';
+import { Actions, Muted } from '@/components/table/cells';
+import { DataTable } from '@/components/table/datatable';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useApi } from '@/hooks/use-api';
 import { t } from '@/i18n';
@@ -49,54 +54,56 @@ export default function PortalBilling() {
         catch (e) { setError(errorMessage(e)); }
     };
 
+    const docOf = (inv: Invoice) => documents.data?.find((d) => d.invoiceId === inv.id);
+    const columns: ColumnDef<Invoice>[] = [
+        {
+            accessorKey: 'period', header: t('colPeriod'),
+            cell: ({ row: { original: inv } }) => <div className="font-medium">{inv.period}<div className="mt-1 md:hidden"><PortalStatus value={inv.status} /></div></div>,
+        },
+        { id: 'total', header: t('colTotal'), cell: ({ row }) => <span className="tabular-nums">{money(row.original.totalMinor, row.original.currency)}</span> },
+        { id: 'status', header: t('status'), cell: ({ row }) => <PortalStatus value={row.original.status} />, meta: { className: 'hidden md:table-cell' } },
+        { id: 'doc', header: t('colTaxDoc'), cell: ({ row }) => { const doc = docOf(row.original); return <Muted>{doc ? taxDocLabel(doc) : '—'}</Muted>; }, meta: { className: 'hidden lg:table-cell whitespace-normal' } },
+        {
+            id: 'actions', header: '',
+            cell: ({ row: { original: inv } }) => (
+                <Actions>
+                    {docOf(inv)?.status === 'AUTHORIZED' && <Button size="sm" variant="outline" onClick={() => void download(inv)}>{t('downloadPdf')}</Button>}
+                    {canManage && inv.status === 'ISSUED' && <Button size="sm" onClick={() => setPaying(inv)}>{t('payNow')}</Button>}
+                </Actions>
+            ),
+        },
+    ];
+
     return (
         <>
             <PageHeader title={t('billingTitle')} description={t('billingHint')} />
-            {error && <Alert variant="destructive" role="alert" className="mb-3">{error}</Alert>}
-            {billing.data && (
-                <Card className="mb-3">
-                    <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
-                        <div className="min-w-0">
-                            <p className="font-semibold">{t('billingDetails')}</p>
-                            {details
-                                ? <p className="text-sm break-words text-muted-foreground">{details.legalName} · {idTypeLabel(details.idType)} {details.idNumber} · {details.email}</p>
-                                : <p className="text-sm text-muted-foreground">{t('billingDetailsHint')}</p>}
-                        </div>
-                        {canManage && <Button variant="outline" onClick={() => setEditing(true)}>{details ? t('billingDetailsEdit') : t('billingDetailsAdd')}</Button>}
-                    </CardContent>
-                </Card>
-            )}
+            {error && <Alert variant="destructive" role="alert" >{error}</Alert>}
             {canManage && org && (
-                <div className="mb-3 space-y-3 empty:hidden">
+                <div className="space-y-3 empty:hidden">
                     {(apps.data ?? []).filter((a) => a.subscription).map((a) => (
                         <AutoRenewalCard key={`${a.appKey}-${renewalSeq}`} organizationId={org} appKey={a.appKey} appName={a.name} periodEnd={a.subscription?.periodEnd ?? null} />
                     ))}
                 </div>
             )}
             <QueryState loading={profileLoading || invoices.loading} error={profileError ?? invoices.error} onRetry={() => { reloadProfile(); invoices.reload(); }}>
-                {invoices.data && invoices.data.items.length === 0 && <p className="text-sm text-muted-foreground">{t('billingEmpty')}</p>}
-                <div className="space-y-3">
-                    {(invoices.data?.items ?? []).map((inv) => {
-                        const doc = documents.data?.find((d) => d.invoiceId === inv.id);
-                        return (
-                            <Card key={inv.id}>
-                                <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
-                                    <div className="min-w-0">
-                                        <p className="font-semibold">{inv.period}</p>
-                                        <p className="text-sm text-muted-foreground">{money(inv.totalMinor, inv.currency)}</p>
-                                        {doc && <p className="text-sm break-words text-muted-foreground">{taxDocLabel(doc)}</p>}
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        {doc?.status === 'AUTHORIZED' && <Button variant="outline" onClick={() => void download(inv)}>{t('downloadPdf')}</Button>}
-                                        <StatusBadge value={inv.status} />
-                                        {canManage && inv.status === 'ISSUED' && <Button onClick={() => setPaying(inv)}>{t('payNow')}</Button>}
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        );
-                    })}
-                </div>
+                <section className="space-y-3">
+                    <h2 className="text-lg font-semibold">{t('invoices')}</h2>
+                    <DataTable columns={columns} data={invoices.data?.items ?? []} emptyState={t('billingEmpty')} />
+                </section>
             </QueryState>
+            {billing.data && (
+                <Panel icon={<FileText className="size-4" />} title={t('billingDetails')}
+                    action={canManage && <Button size="sm" variant="outline" onClick={() => setEditing(true)}>{details ? t('billingDetailsEdit') : t('billingDetailsAdd')}</Button>}>
+                    {details
+                        ? <Metrics rows={[
+                            { label: t('legalNameLabel'), value: details.legalName },
+                            { label: idTypeLabel(details.idType), value: details.idNumber },
+                            { label: t('addressLabel'), value: details.address },
+                            { label: t('invoiceEmailLabel'), value: details.email },
+                        ].map((r) => ({ ...r, value: <span className="block min-w-0 break-words text-right">{r.value}</span> }))} />
+                        : <p className="text-sm text-muted-foreground">{t('billingDetailsHint')}</p>}
+                </Panel>
+            )}
             {editing && org && (
                 <Dialog open onOpenChange={(o) => !o && !saving && setEditing(false)}>
                     <DialogContent>

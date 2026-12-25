@@ -35,6 +35,16 @@ export function money(minor: number, currency: string): string {
   catch { return `${(minor / 100).toFixed(2)} ${currency}`; }
 }
 
+/** Statuses that let people use the app (mirror of `TenantSubscriptionView.grantsAccess` in Management). */
+export const grantsAccess = (s: { status: string } | null | undefined) => s?.status === 'ACTIVE' || s?.status === 'TRIAL';
+export const shortDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString() : '—');
+/** "$12.00 · €5.00": amounts of different currencies are never added together. */
+export function totalsByCurrency(invoices: Invoice[]): string {
+  const sums = new Map<string, number>();
+  invoices.forEach((i) => sums.set(i.currency, (sums.get(i.currency) ?? 0) + i.totalMinor));
+  return [...sums].map(([currency, minor]) => money(minor, currency)).join(' · ');
+}
+
 /** Only follows https URLs (or http on localhost for DEV) returned by the API; anything else is ignored. */
 export function safeNavigate(url: string, newTab: boolean) {
   let u: URL;

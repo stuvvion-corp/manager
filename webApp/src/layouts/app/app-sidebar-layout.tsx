@@ -6,11 +6,11 @@ import { AppSidebarHeader, type Crumb } from '@/components/app-sidebar-header';
 import { Ambient } from '@/components/ambient';
 import { PageHeaderSlotProvider } from '@/components/page-header-slot';
 
-export default function AppSidebarLayout({ children, breadcrumbs = [] }: { children: ReactNode; breadcrumbs?: Crumb[] }) {
+export default function AppSidebarLayout({ children, breadcrumbs = [], sidebar = <AppSidebar /> }: { children: ReactNode; breadcrumbs?: Crumb[]; sidebar?: ReactNode }) {
     return (
         <AppShell>
             <Ambient />
-            <AppSidebar />
+            {sidebar}
             {/* isolate: The orbs (-z-10) are positioned at the bottom of the container, beneath all the other contents. */}
             <AppContent variant="sidebar" className="no-scrollbar relative isolate overflow-x-clip bg-transparent!">
                 <PageHeaderSlotProvider>

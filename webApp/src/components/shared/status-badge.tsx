@@ -27,8 +27,8 @@ const MAP: Record<string, [string, Tone]> = {
     REFUNDED: ['Reembolsado', 'neutral'], PARTIAL_REFUND: ['Reembolso parcial', 'warning'],
 };
 
-/** Valores desconocidos se muestran tal cual (el backend puede añadir estados). */
-export function StatusBadge({ value }: { value: string }) {
+/** Valores desconocidos se muestran tal cual (el backend puede añadir estados). `label` reemplaza el texto (portal, que se traduce). */
+export function StatusBadge({ value, label: custom }: { value: string; label?: string }) {
     const [label, tone] = MAP[value] ?? [value, 'neutral' as Tone];
-    return <Badge variant="outline" className={cn(TONE[tone])}>{label}</Badge>;
+    return <Badge variant="outline" className={cn(TONE[tone])}>{custom ?? label}</Badge>;
 }

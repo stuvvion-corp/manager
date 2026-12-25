@@ -7,7 +7,7 @@ export const roleLabel = (role: string) => (role === 'OWNER' ? t('roleOWNER') : 
 
 export function RoleBadge({ role, className }: { role: string; className?: string }) {
     return (
-        <Badge variant="outline" className={cn('border-transparent font-semibold uppercase tracking-wide', role === 'OWNER' ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground', className)}>
+        <Badge variant="outline" className={cn('border-transparent', role === 'OWNER' ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground', className)}>
             {roleLabel(role)}
         </Badge>
     );

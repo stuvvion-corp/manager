@@ -3,6 +3,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import { Navigate } from 'react-router-dom';
 import { Gate, RequireAuth, RequireCustomer } from '@/components/route-guards';
 import type { usePermissions } from '@/hooks/use-permissions';
+import { t } from '@/i18n';
 import Applications from '@/pages/applications';
 import Audit from '@/pages/audit';
 import Login from '@/pages/auth/login';
@@ -57,11 +58,11 @@ export const router = createBrowserRouter(
         {
             path: '/portal', element: <RequireCustomer />,
             children: [
-                { index: true, element: <PortalApps /> },
-                { path: 'plans', element: <PortalPlans /> },
-                { path: 'billing', element: <PortalBilling /> },
-                { path: 'team', element: <PortalTeam /> },
-                { path: 'account', element: <PortalAccount /> },
+                { index: true, element: <PortalApps />, handle: crumbs([t('portalHome'), '/portal']) },
+                { path: 'plans', element: <PortalPlans />, handle: crumbs([t('portalHome'), '/portal'], [t('portalPlans'), '/portal/plans']) },
+                { path: 'billing', element: <PortalBilling />, handle: crumbs([t('portalHome'), '/portal'], [t('portalBilling'), '/portal/billing']) },
+                { path: 'team', element: <PortalTeam />, handle: crumbs([t('portalHome'), '/portal'], [t('portalUsers'), '/portal/team']) },
+                { path: 'account', element: <PortalAccount />, handle: crumbs([t('portalHome'), '/portal'], [t('portalAccount'), '/portal/account']) },
             ],
         },
         {
