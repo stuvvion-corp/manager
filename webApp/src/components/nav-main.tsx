@@ -1,22 +1,23 @@
 import { Link, useLocation } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
-import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
 
-export type NavItem = { title: string; to: string; icon: LucideIcon };
+export type NavItem = { title: string; to: string; icon: LucideIcon; /** Active only on this very path (index of a section). */ exact?: boolean };
 
 export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
     const { pathname } = useLocation();
+    const { setOpenMobile } = useSidebar();
     if (items.length === 0) return null;
     return (
         <SidebarGroup className="px-2 py-0">
             <SidebarGroupLabel>{label}</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => {
-                    const active = item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(`${item.to}/`);
+                    const active = item.to === '/' || item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
                     return (
                         <SidebarMenuItem key={item.to}>
                             <SidebarMenuButton asChild isActive={active} tooltip={{ children: item.title }}>
-                                <Link to={item.to}>
+                                <Link to={item.to} onClick={() => setOpenMobile(false)}>
                                     <item.icon />
                                     <span>{item.title}</span>
                                 </Link>

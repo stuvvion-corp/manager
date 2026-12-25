@@ -32,7 +32,7 @@ Login, MFA, recuperación y restablecimiento de contraseña, registro y verifica
 | Gestión de usuarios (solo OWNER): usuarios con búsqueda/filtros/detalle, roles; grupos *próximamente* | `team` ✔ | ✔ (lista simple) | ✔ (lista simple) |
 | Cuenta | `account` ✔ | ✔ | ✔ |
 
-Web: el portal usa un shell tipo centro de administración (riel de iconos ≥ md, barra inferior en móvil, menú de persona).
+Web: el portal usa el mismo shell y los mismos componentes que la consola del personal (sidebar, cabecera fija, KPIs, paneles y `DataTable`), con su propio menú (`components/portal/portal-sidebar.tsx`).
 Capturas en `docs/screenshots/portal-users/`.
 
 **Pendiente en Management para completar Gestión de usuarios:** cambiar rol, deshabilitar/reactivar, quitar miembro y

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert } from '@/components/ui/alert';
 import { errorMessage } from '@/lib/api';
+import { t } from '@/i18n';
 
 type Props = {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string;
@@ -31,7 +32,7 @@ export function FormDialog({ open, onOpenChange, title, description, submitLabel
           {children}
           {error && <Alert variant="destructive">{error}</Alert>}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancelar</Button>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>{t('cancel')}</Button>
             <Button type="submit" disabled={busy || !canSubmit}>{busy ? 'Guardando…' : submitLabel}</Button>
           </DialogFooter>
         </form>

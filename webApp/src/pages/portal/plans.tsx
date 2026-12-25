@@ -1,20 +1,26 @@
-import { Check } from 'lucide-react';
+import type { ColumnDef } from '@tanstack/react-table';
+import { Check, CreditCard } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Panel, Segmented } from '@/components/glass';
+import { AppCell, splitAppName } from '@/components/portal/app-cell';
+import { PortalStatus } from '@/components/portal/portal-status';
 import { PageHeader } from '@/components/shared/page-header';
 import { QueryState } from '@/components/shared/query-state';
-import { StatusBadge } from '@/components/shared/status-badge';
+import { Actions, Muted } from '@/components/table/cells';
+import { DataTable } from '@/components/table/datatable';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useApi } from '@/hooks/use-api';
 import { t } from '@/i18n';
 import { usePortal } from '@/layouts/portal-layout';
 import { api, errorMessage } from '@/lib/api';
 import { PayInvoiceDrawer } from '@/components/portal/pay-invoice-drawer';
 import { AutoRenewalCard } from '@/components/portal/auto-renewal-card';
-import { clearIntent, isOwner, money, type Invoice, type PlanGrant, type PublishedPlan, type TenantApp } from '@/lib/portal';
+import { clearIntent, isOwner, money, shortDate, type Invoice, type PlanGrant, type PublishedPlan, type TenantApp } from '@/lib/portal';
 import { cn } from '@/lib/utils';
 
 type Period = 'MONTH' | 'YEAR';
@@ -101,48 +107,40 @@ export default function PortalPlans() {
     if (!appKey) return <SubscriptionsOverview apps={apps.data ?? []} loading={apps.loading} error={apps.error} reload={apps.reload} />;
 
     return (
-        <div className="space-y-6">
-            <div className="space-y-3">
-                <Link to="/portal" className="text-sm text-muted-foreground hover:text-foreground">← {t('backToApps')}</Link>
-                <PageHeader title={t('plansFor', { app: app?.name ?? appKey })} description={t('plansHint')} />
-            </div>
+        <>
+            <PageHeader title={t('plansFor', { app: app ? splitAppName(app.name).title : appKey })} description={t('plansHint')}
+                actions={<>
+                    {hasYear && hasMonth && <Segmented label={t('plansTitle')} value={active} options={['MONTH', 'YEAR'] as const} onChange={setPeriod} format={(k) => (k === 'MONTH' ? t('monthly') : t('yearly'))} />}
+                    <Button variant="outline" asChild><Link to="/portal">{t('backToApps')}</Link></Button>
+                </>} />
             {done && <Alert>{t('planChanged')}</Alert>}
             {payError && <Alert variant="destructive">{payError}</Alert>}
             <QueryState loading={apps.loading || plans.loading} error={apps.error ?? plans.error} onRetry={() => { apps.reload(); plans.reload(); }}>
                 {sub && (
-                    <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
-                        <div className="space-y-1">
-                            <p className="text-xs text-muted-foreground">{t('currentPlan')}</p>
-                            <p className="flex items-center gap-2 text-lg font-semibold">{current?.name ?? '—'} <StatusBadge value={sub.status} /></p>
-                            {sub.periodEnd && <p className="text-sm text-muted-foreground">{t('periodEnd')}: {new Date(sub.periodEnd).toLocaleDateString()}</p>}
-                            {pending && <p className="text-sm text-warning">{t('scheduledChange', { name: pending.name, date: sub.periodEnd ? new Date(sub.periodEnd).toLocaleDateString() : '—' })}</p>}
+                    <Panel icon={<CreditCard className="size-4" />} title={t('currentPlan')} action={<PortalStatus value={sub.status} />}>
+                        <div className="flex flex-wrap items-end justify-between gap-4">
+                            <div className="min-w-0 space-y-1">
+                                <p className="text-2xl font-semibold tracking-tight">{current?.name ?? '—'}</p>
+                                {sub.periodEnd && <p className="text-sm text-muted-foreground">{t('periodEnd')}: {shortDate(sub.periodEnd)}</p>}
+                                {pending && <p className="text-sm text-warning">{t('scheduledChange', { name: pending.name, date: shortDate(sub.periodEnd) })}</p>}
+                            </div>
+                            {current && <p className="text-3xl font-semibold tracking-tight tabular-nums">{priceOf(current)}<span className="text-sm font-normal text-muted-foreground"> {periodOf(current)}</span></p>}
                         </div>
-                        {current && <p className="text-right text-2xl font-semibold">{priceOf(current)}<span className="text-sm font-normal text-muted-foreground"> {periodOf(current)}</span></p>}
-                    </section>
+                    </Panel>
                 )}
                 {sub && canChange && profile && <AutoRenewalCard key={renewalSeq} organizationId={profile.organizationId} appKey={appKey} periodEnd={sub.periodEnd ?? null} />}
                 {!canChange && <Alert>{t('onlyOwnerChanges')}</Alert>}
                 {items.length === 0 && <p className="text-sm text-muted-foreground">{t('plansEmpty')}</p>}
-                {hasYear && hasMonth && (
-                    <div className="inline-flex rounded-lg bg-muted p-1" role="tablist">
-                        {(['MONTH', 'YEAR'] as const).map((k) => (
-                            <button key={k} role="tab" aria-selected={active === k} onClick={() => setPeriod(k)}
-                                className={cn('rounded-md px-4 py-1.5 text-sm font-medium transition-colors', active === k ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
-                                {k === 'MONTH' ? t('monthly') : t('yearly')}
-                            </button>
-                        ))}
-                    </div>
-                )}
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {visible.map((p) => {
                         const isCurrent = p.versionId === current?.versionId;
                         return (
-                            <article key={p.versionId} className={cn('flex flex-col gap-4 rounded-xl border bg-card p-5', isCurrent ? 'border-primary ring-1 ring-primary' : 'border-border')}>
+                            <article key={p.versionId} className={cn('glass flex flex-col gap-4 p-5', isCurrent && 'ring-1 ring-primary')}>
                                 <div className="flex items-start justify-between gap-2">
                                     <p className="font-semibold">{p.name}</p>
                                     {isCurrent && <Badge variant="outline">{t('currentPlan')}</Badge>}
                                 </div>
-                                <p className="text-3xl font-semibold">{priceOf(p)}<span className="text-sm font-normal text-muted-foreground"> {periodOf(p)}</span></p>
+                                <p className="text-3xl font-semibold tracking-tight tabular-nums">{priceOf(p)}<span className="text-sm font-normal text-muted-foreground"> {periodOf(p)}</span></p>
                                 <Button variant={isCurrent ? 'outline' : 'default'} disabled={isCurrent || !canChange} onClick={() => { setDone(false); setPick(p); }}>
                                     {isCurrent ? t('currentPlan') : sub ? t('switchToPlan') : t('chooseThisPlan')}
                                 </Button>
@@ -158,23 +156,23 @@ export default function PortalPlans() {
                 {keys.length > 0 && (
                     <section className="space-y-3">
                         <h2 className="text-lg font-semibold">{t('comparePlans')}</h2>
-                        <div className="overflow-x-auto rounded-xl border border-border bg-card">
-                            <table className="w-full min-w-[40rem] text-sm">
-                                <thead>
-                                    <tr className="border-b border-border bg-muted/40 text-left">
-                                        <th className="px-4 py-3 font-medium text-muted-foreground">{t('featureCol')}</th>
-                                        {visible.map((p) => <th key={p.versionId} className="px-4 py-3 font-semibold">{p.name}</th>)}
-                                    </tr>
-                                </thead>
-                                <tbody>
+                        <div className="glass-table">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead className="px-4">{t('featureCol')}</TableHead>
+                                        {visible.map((p) => <TableHead key={p.versionId} className="px-4">{p.name}</TableHead>)}
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {keys.map((k) => (
-                                        <tr key={k} className="border-b border-border last:border-0">
-                                            <td className="px-4 py-2.5 text-muted-foreground">{labelOf(k)}</td>
-                                            {visible.map((p) => <td key={p.versionId} className="px-4 py-2.5">{valueOf((grants[p.planId] ?? []).find((g) => g.key === k))}</td>)}
-                                        </tr>
+                                        <TableRow key={k}>
+                                            <TableCell className="px-4 py-2.5 text-muted-foreground">{labelOf(k)}</TableCell>
+                                            {visible.map((p) => <TableCell key={p.versionId} className="px-4 py-2.5 tabular-nums">{valueOf((grants[p.planId] ?? []).find((g) => g.key === k))}</TableCell>)}
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                     </section>
                 )}
@@ -186,7 +184,7 @@ export default function PortalPlans() {
                 />
             )}
             <PayInvoiceDrawer invoice={paying} userId={profile?.organizationId ?? ''} email={profile?.email ?? ''} onClose={() => setPaying(null)} onPaid={() => { apps.reload(); plans.reload(); setRenewalSeq((n) => n + 1); }} />
-        </div>
+        </>
     );
 }
 
@@ -244,7 +242,7 @@ function ChangePlanDialog({ from, to, grants, periodEnd, hasSubscription, appKey
     );
 }
 
-/** Entry of "Plans": one row per app with its ACTIVE plan (name, price, renewal) and a clear action; apps without a plan offer to contract one. */
+/** Entry of "Plans": table of contracted apps (plan, price, renewal) and, below, a card for each app without a plan. */
 function SubscriptionsOverview({ apps, loading, error, reload }: { apps: TenantApp[]; loading: boolean; error: string | null; reload: () => void }) {
     const contracted = apps.filter((a) => a.subscription);
     const others = apps.filter((a) => !a.subscription);
@@ -260,59 +258,57 @@ function SubscriptionsOverview({ apps, loading, error, reload }: { apps: TenantA
         return () => { live = false; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [apps]);
+    const planOf = (a: TenantApp, versionId?: string | null) => (plans[a.appKey] ?? []).find((p) => p.versionId === versionId);
+
+    const columns: ColumnDef<TenantApp>[] = [
+        { id: 'app', header: t('colApp'), cell: ({ row: { original: a } }) => <AppCell name={a.name} active extra={<span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><PortalStatus value={a.subscription!.status} />{planOf(a, a.subscription!.planVersionId)?.name}</span>} /> },
+        {
+            id: 'plan', header: t('currentPlan'), meta: { className: 'hidden md:table-cell' },
+            cell: ({ row: { original: a } }) => {
+                const plan = planOf(a, a.subscription!.planVersionId);
+                return <div><p className="font-medium">{plan?.name ?? '—'}</p>{plan && <p className="text-xs text-muted-foreground">{priceOf(plan)} {periodOf(plan)}</p>}</div>;
+            },
+        },
+        { id: 'status', header: t('status'), cell: ({ row }) => <PortalStatus value={row.original.subscription!.status} />, meta: { className: 'hidden md:table-cell' } },
+        {
+            id: 'end', header: t('periodEnd'), meta: { className: 'hidden md:table-cell' },
+            cell: ({ row: { original: a } }) => {
+                const sub = a.subscription!;
+                const next = planOf(a, sub.pendingPlanVersionId);
+                return (
+                    <div>
+                        <Muted>{shortDate(sub.periodEnd)}</Muted>
+                        {next && <p className="text-xs whitespace-normal text-warning">{t('scheduledChange', { name: next.name, date: shortDate(sub.periodEnd) })}</p>}
+                        {sub.cancelAtPeriodEnd && <p className="text-xs text-warning">{t('cancelAtPeriodEnd')}</p>}
+                    </div>
+                );
+            },
+        },
+        { id: 'actions', header: '', cell: ({ row }) => <Actions><Button size="sm" variant="outline" asChild><Link to={`/portal/plans?app=${row.original.appKey}`}>{t('changePlan')}</Link></Button></Actions> },
+    ];
 
     return (
-        <div className="space-y-6">
+        <>
             <PageHeader title={t('plansTitle')} description={t('subscriptionsHint')} />
             <QueryState loading={loading} error={error} onRetry={reload}>
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">{t('activeSubscriptions')}</h2>
-                    {contracted.length === 0 && <p className="text-sm text-muted-foreground">{t('noSubscriptions')}</p>}
-                    <ul className="space-y-3">
-                        {contracted.map((a) => {
-                            const sub = a.subscription!;
-                            const plan = (plans[a.appKey] ?? []).find((p) => p.versionId === sub.planVersionId);
-                            const next = (plans[a.appKey] ?? []).find((p) => p.versionId === sub.pendingPlanVersionId);
-                            return (
-                                <li key={a.appKey} className="grid items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-card p-4 sm:p-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
-                                    <div className="flex min-w-0 items-center gap-3">
-                                        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-base font-bold uppercase text-primary-foreground">{a.name.slice(0, 1)}</span>
-                                        <div className="min-w-0"><p className="line-clamp-2 font-semibold" title={a.name}>{a.name}</p><StatusBadge value={sub.status} /></div>
-                                    </div>
-                                    <div className="space-y-1 text-sm">
-                                        <p className="text-xs text-muted-foreground">{t('currentPlan')}</p>
-                                        <p className="font-medium">{plan?.name ?? '—'}</p>
-                                        {plan && <p className="text-muted-foreground">{priceOf(plan)} {periodOf(plan)}</p>}
-                                    </div>
-                                    <div className="space-y-1 text-sm">
-                                        <p className="text-xs text-muted-foreground">{t('periodEnd')}</p>
-                                        <p className="font-medium">{sub.periodEnd ? new Date(sub.periodEnd).toLocaleDateString() : '—'}</p>
-                                        {next && <p className="text-xs text-warning">{t('scheduledChange', { name: next.name, date: sub.periodEnd ? new Date(sub.periodEnd).toLocaleDateString() : '—' })}</p>}
-                                        {sub.cancelAtPeriodEnd && <p className="text-xs text-warning">{t('cancelAtPeriodEnd')}</p>}
-                                    </div>
-                                    <div className="flex md:justify-end"><Button variant="outline" className="min-w-32" asChild><Link to={`/portal/plans?app=${a.appKey}`}>{t('changePlan')}</Link></Button></div>
-                                </li>
-                            );
-                        })}
-                    </ul>
+                    <DataTable columns={columns} data={contracted} emptyState={t('noSubscriptions')} />
                 </section>
                 {others.length > 0 && (
                     <section className="space-y-3">
                         <h2 className="text-lg font-semibold">{t('availableApps')}</h2>
-                        <ul className="space-y-3">
+                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                             {others.map((a) => (
-                                <li key={a.appKey} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-card p-4 sm:p-5">
-                                    <div className="flex min-w-0 items-center gap-3">
-                                        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted text-base font-bold uppercase text-muted-foreground">{a.name.slice(0, 1)}</span>
-                                        <div className="min-w-0"><p className="font-semibold" title={a.name}>{a.name}</p><p className="text-xs text-muted-foreground">{t('notContracted')}</p></div>
-                                    </div>
-                                    <Button asChild><Link to={`/portal/plans?app=${a.appKey}`}>{t('viewPlans')}</Link></Button>
-                                </li>
+                                <div key={a.appKey} className="glass flex flex-col justify-between gap-4 p-5">
+                                    <AppCell name={a.name} active={false} />
+                                    <Button variant="outline" asChild><Link to={`/portal/plans?app=${a.appKey}`}>{t('viewPlans')}</Link></Button>
+                                </div>
                             ))}
-                        </ul>
+                        </div>
                     </section>
                 )}
             </QueryState>
-        </div>
+        </>
     );
 }

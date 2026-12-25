@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StatusBadge } from '@/components/shared/status-badge';
+import { splitAppName } from '@/components/portal/app-cell';
+import { PortalStatus } from '@/components/portal/portal-status';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -37,9 +38,9 @@ export function AutoRenewalCard({ organizationId, appKey, appName, periodEnd }: 
     };
 
     return (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+        <section className="glass flex flex-wrap items-center justify-between gap-4 p-5">
             <div className="min-w-0 space-y-1">
-                <p className="flex items-center gap-2 font-semibold">{t('renewalTitle')}{appName && ` · ${appName}`} <StatusBadge value={r.status} /></p>
+                <p className="flex items-center gap-2 font-semibold">{t('renewalTitle')}{appName && ` · ${splitAppName(appName).title}`} <PortalStatus value={r.status} /></p>
                 <p className="text-sm text-muted-foreground">{describe(r)}</p>
                 {r.status !== 'CANCELLED' && <p className="text-sm text-muted-foreground">{r.cardLast4 ? t('renewalCard', { last4: r.cardLast4 }) : t('renewalCardSaved')}</p>}
             </div>
