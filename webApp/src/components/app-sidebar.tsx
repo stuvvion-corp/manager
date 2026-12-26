@@ -1,9 +1,8 @@
 import { Building2, KeyRound, LockKeyhole, ShieldCheck, Users as UsersIcon, Bot, CreditCard, FileText, Gauge, Layers, LayoutDashboard, Package, Plug, ScrollText, Siren, UserCog, UserRoundCheck, Wallet } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import AppLogo from '@/components/app-logo';
+import { TeamSwitcher } from '@/components/team-switcher';
 import { NavMain, type NavItem } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { usePermissions } from '@/hooks/use-permissions';
 
 export function AppSidebar() {
@@ -37,15 +36,7 @@ export function AppSidebar() {
     return (
         <Sidebar collapsible="icon" variant="sidebar">
             <SidebarHeader>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link to="/">
-                                <AppLogo />
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
+                <TeamSwitcher name="STUVVION" home="/" />
             </SidebarHeader>
             <SidebarContent>
                 <NavMain label="General" items={general} />

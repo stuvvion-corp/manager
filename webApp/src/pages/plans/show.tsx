@@ -16,6 +16,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { api } from '@/lib/api';
 import { dateTime, money } from '@/lib/format';
 import type { PlanDetail, PlanVersion, PlanVersionSummary } from '@/lib/types';
+import { label } from '@/lib/labels';
 
 export default function PlanShow() {
     const { planId = '' } = useParams();
@@ -32,7 +33,7 @@ export default function PlanShow() {
     const columns = useMemo<ColumnDef<PlanVersionSummary>[]>(() => [
         { accessorKey: 'number', header: 'Versión', cell: ({ row }) => <span className="font-medium">v{row.original.number}</span> },
         { id: 'status', header: 'Estado', cell: ({ row }) => <StatusBadge value={row.original.status} /> },
-        { id: 'price', header: 'Precio', cell: ({ row }) => <span>{money(row.original.price.amountMinor, row.original.price.currency)} <Muted>{row.original.price.chargeType}{row.original.price.period ? ` · ${row.original.price.period}` : ''}</Muted></span> },
+        { id: 'price', header: 'Precio', cell: ({ row }) => <span>{money(row.original.price.amountMinor, row.original.price.currency)} <Muted>{label(row.original.price.chargeType)}{row.original.price.period ? ` · ${label(row.original.price.period)}` : ''}</Muted></span> },
         { id: 'published', header: 'Publicada', cell: ({ row }) => <Muted>{dateTime(row.original.publishedAt)}</Muted>, meta: { className: 'hidden md:table-cell' } },
         { id: 'retired', header: 'Retirada', cell: ({ row }) => <Muted>{dateTime(row.original.retiredAt)}</Muted>, meta: { className: 'hidden md:table-cell' } },
         { id: 'actions', header: '', cell: ({ row }) => {

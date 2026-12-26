@@ -1,5 +1,7 @@
 package org.stuvvion.manager.features.organizations
 
+import org.stuvvion.manager.ui.wideDialog
+import org.stuvvion.manager.ui.WideDialogProperties
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,7 +82,7 @@ fun OrganizationsScreen(viewModel: OrganizationsViewModel, canWrite: Boolean, mo
     if (showCreate) {
         var slug by remember { mutableStateOf("") }
         var name by remember { mutableStateOf("") }
-        AlertDialog(
+        AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
             onDismissRequest = { showCreate = false },
             title = { Text("Nuevo cliente") },
             text = {
@@ -101,7 +103,7 @@ fun OrganizationsScreen(viewModel: OrganizationsViewModel, canWrite: Boolean, mo
 
     pending?.let { (org, target) ->
         val verb = if (target == OrganizationStatus.SUSPENDED) "Suspender" else "Reactivar"
-        AlertDialog(
+        AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
             onDismissRequest = { pending = null },
             title = { Text("$verb cliente") },
             text = { Text("¿Confirmas ${verb.lowercase()} «${org.name}»? Esta acción queda registrada en auditoría.") },

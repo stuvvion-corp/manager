@@ -10,12 +10,13 @@ import { DataTable } from '@/components/table/datatable';
 import { usePagedList } from '@/hooks/use-api';
 import { dateTime } from '@/lib/format';
 import type { AuditEvent } from '@/lib/types';
+import { label } from '@/lib/labels';
 
 const columns: ColumnDef<AuditEvent>[] = [
     { accessorKey: 'occurredAt', header: 'Fecha', cell: ({ row }) => <span className="whitespace-nowrap">{dateTime(row.original.occurredAt)}</span> },
     { id: 'actor', header: 'Actor', cell: ({ row }) => <div><div>{row.original.actorId}</div><Muted>{row.original.actorType}</Muted></div> },
     { accessorKey: 'action', header: 'Acción', cell: ({ row }) => <span className="font-mono text-xs">{row.original.action}</span> },
-    { id: 'target', header: 'Objeto', cell: ({ row }) => <div><div>{row.original.targetType}</div><span className="font-mono text-xs text-muted-foreground">{row.original.targetId ?? '—'}</span></div>, meta: { className: 'hidden md:table-cell' } },
+    { id: 'target', header: 'Objeto', cell: ({ row }) => <div><div>{label(row.original.targetType)}</div><span className="font-mono text-xs text-muted-foreground">{row.original.targetId ?? '—'}</span></div>, meta: { className: 'hidden md:table-cell' } },
     { id: 'outcome', header: 'Resultado', cell: ({ row }) => <StatusBadge value={row.original.outcome} /> },
 ];
 

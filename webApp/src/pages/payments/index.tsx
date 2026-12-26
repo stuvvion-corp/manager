@@ -8,7 +8,7 @@ import { OrgSelect } from '@/components/shared/org-select';
 import { PageHeader } from '@/components/shared/page-header';
 import { QueryState } from '@/components/shared/query-state';
 import { StatusBadge } from '@/components/shared/status-badge';
-import { Actions, Muted } from '@/components/table/cells';
+import { Actions, Muted, NameCell } from '@/components/table/cells';
 import { DataTable } from '@/components/table/datatable';
 import { LoadMore } from '@/components/table/load-more';
 import { Alert } from '@/components/ui/alert';
@@ -17,10 +17,12 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useApi, usePagedList } from '@/hooks/use-api';
+import { usePaymentContexts } from '@/hooks/use-payment-contexts';
 import { usePermissions } from '@/hooks/use-permissions';
 import { api } from '@/lib/api';
 import { dateTime, money } from '@/lib/format';
-import type { Payment, ReconcileResult, Refund } from '@/lib/types';
+import type { Application, Payment, ReconcileResult, Refund } from '@/lib/types';
+import { label } from '@/lib/labels';
 
 /** Estado a mostrar: el reembolso es un hecho aparte, el cobro conserva SUCCEEDED. */
 const shownStatus = (p: Payment) => p.status !== 'SUCCEEDED' || !p.refundedMinor ? p.status : p.refundedMinor >= p.amountMinor ? 'REFUNDED' : 'PARTIAL_REFUND';
@@ -59,6 +61,9 @@ export default function Payments() {
     const [f, setF] = useState({ organizationId: '', status: '', provider: '' });
     const list = usePagedList<Payment>('api/v1/platform/payments', f);
     const [sel, setSel] = useState<Payment | null>(null);
+    const contexts = usePaymentContexts(list.items.map((p) => p.id));
+    const apps = useApi<Application[]>('api/v1/applications');
+    const appName = (key?: string | null) => (key ? apps.data?.find((a) => a.key === key)?.name ?? key : null);
     const [dlg, setDlg] = useState<Dlg>(null);
     // El drawer muestra la fila fresca de la lista (tras reembolsar se recarga y pasa a «Reembolsado» sin cerrar el drawer).
     useEffect(() => { setSel((s) => (s ? list.items.find((x) => x.id === s.id) ?? s : s)); }, [list.items]);
@@ -67,12 +72,17 @@ export default function Payments() {
     const [recon, setRecon] = useState<ReconcileResult | null>(null);
 
     const columns = useMemo<ColumnDef<Payment>[]>(() => [
-        { id: 'a', header: 'Pago', cell: ({ row }) => <div><div className="font-medium">{money(row.original.amountMinor, row.original.currency)}</div><div className="text-xs text-muted-foreground">{row.original.purpose} · {row.original.provider}</div></div> },
+        { id: 'a', header: 'Pago', cell: ({ row }) => <div><div className="font-medium">{money(row.original.amountMinor, row.original.currency)}</div><div className="text-xs text-muted-foreground">{label(row.original.purpose)} · {label(row.original.provider)}</div></div> },
+        { id: 'app', header: 'Servicio', cell: ({ row }) => <Muted>{appName(contexts[row.original.id]?.appKey) ?? label(row.original.purpose)}</Muted> },
         { id: 's', header: 'Estado', cell: ({ row }) => <StatusBadge value={shownStatus(row.original)} /> },
-        { id: 'o', header: 'Cliente', cell: ({ row }) => <span className="font-mono text-xs">{row.original.organizationId.slice(0, 8)}</span>, meta: { className: 'hidden lg:table-cell' } },
+        { id: 'o', header: 'Cliente', cell: ({ row }) => {
+            const c = contexts[row.original.id]?.client;
+            return c ? <NameCell title={c.name} subtitle={[c.contactName, c.contactEmail].filter(Boolean).join(' · ') || undefined} />
+                : <span className="font-mono text-xs">{row.original.organizationId.slice(0, 8)}</span>;
+        } },
         { id: 'c', header: 'Creado', cell: ({ row }) => <Muted>{dateTime(row.original.createdAt)}</Muted>, meta: { className: 'hidden md:table-cell' } },
         { id: 'x', header: '', cell: ({ row }) => <Actions><Button size="sm" variant="outline" onClick={() => setSel(row.original)}>Detalle</Button></Actions> },
-    ], []);
+    ], [contexts, apps.data]);
 
     return (
         <>
@@ -82,10 +92,10 @@ export default function Payments() {
             <div className="flex flex-wrap gap-2">
                 <OrgSelect className="w-56" value={f.organizationId} onChange={(v) => setF({ ...f, organizationId: v })} allowAll />
                 <NativeSelect className="w-44" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} aria-label="Estado">
-                    <option value="">Todos los estados</option>{['PENDING', 'SUCCEEDED', 'EXPIRED', 'CANCELLED'].map((s) => <option key={s}>{s}</option>)}
+                    <option value="">Todos los estados</option>{['PENDING', 'SUCCEEDED', 'EXPIRED', 'CANCELLED'].map((s) => <option key={s} value={s}>{label(s)}</option>)}
                 </NativeSelect>
                 <NativeSelect className="w-44" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} aria-label="Pasarela">
-                    <option value="">Todas las pasarelas</option><option>STRIPE</option><option>NUVEI</option>
+                    <option value="">Todas las pasarelas</option><option value="STRIPE">Stripe</option><option value="NUVEI">Nuvei</option>
                 </NativeSelect>
             </div>
             <QueryState loading={list.loading} error={list.error} onRetry={list.reload}>
@@ -95,10 +105,14 @@ export default function Payments() {
 
             <Sheet open={sel !== null} onOpenChange={(o) => !o && setSel(null)}>
                 <SheetContent className="w-full overflow-y-auto p-6 sm:max-w-md">
-                    <SheetHeader className="p-0"><SheetTitle>{sel && money(sel.amountMinor, sel.currency)}</SheetTitle><SheetDescription>{sel?.purpose} · {sel?.provider}</SheetDescription></SheetHeader>
+                    <SheetHeader className="p-0"><SheetTitle>{sel && money(sel.amountMinor, sel.currency)}</SheetTitle><SheetDescription>{label(sel?.purpose)} · {label(sel?.provider)}</SheetDescription></SheetHeader>
                     {sel && <div className="space-y-4 py-4 text-sm">
                         <div className="space-y-1.5">
                             <p><StatusBadge value={shownStatus(sel)} /></p>
+                            <p><span className="text-muted-foreground">Servicio: </span>{appName(contexts[sel.id]?.appKey) ?? '—'}</p>
+                            <p><span className="text-muted-foreground">Cliente: </span>{contexts[sel.id]?.client.name ?? '—'}</p>
+                            <p><span className="text-muted-foreground">Contacto: </span>{contexts[sel.id]?.client.contactName ?? '—'}</p>
+                            <p><span className="text-muted-foreground">Correo: </span>{contexts[sel.id]?.client.contactEmail ?? '—'}</p>
                             <p><span className="text-muted-foreground">Referencia pasarela: </span><span className="font-mono text-xs">{sel.providerReference ?? '—'}</span></p>
                             <p><span className="text-muted-foreground">Creado: </span>{dateTime(sel.createdAt)}</p>
                             <p><span className="text-muted-foreground">Liquidado: </span>{dateTime(sel.settledAt)}</p>

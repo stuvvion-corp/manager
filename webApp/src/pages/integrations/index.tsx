@@ -21,6 +21,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { api } from '@/lib/api';
 import { dateTime, money } from '@/lib/format';
 import type { Integration, IntegrationInstall, Terms } from '@/lib/types';
+import { label } from '@/lib/labels';
 
 const price = (t: Terms) => t.pricingModel === 'FREE' ? 'Gratis'
     : t.pricingModel === 'ONE_TIME' ? money(t.activationFeeMinor, t.currency)
@@ -68,7 +69,7 @@ function Catalog() {
                 <Field label="Descripción"><Textarea value={f.description} onChange={(e) => set('description')(e.target.value)} /></Field>
                 <Field label="Aplicaciones compatibles"><AppChecklist value={f.appKeys.split(',').map((s) => s.trim()).filter(Boolean)} onChange={(k) => set('appKeys')(k.join(','))} /></Field>
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label="Modelo"><NativeSelect value={f.pricingModel} onChange={(e) => set('pricingModel')(e.target.value)}>{['FREE', 'ONE_TIME', 'RECURRING', 'USAGE'].map((m) => <option key={m}>{m}</option>)}</NativeSelect></Field>
+                    <Field label="Modelo"><NativeSelect value={f.pricingModel} onChange={(e) => set('pricingModel')(e.target.value)}>{['FREE', 'ONE_TIME', 'RECURRING', 'USAGE'].map((m) => <option key={m} value={m}>{label(m)}</option>)}</NativeSelect></Field>
                     <Field label="Moneda"><Input value={f.currency} onChange={(e) => set('currency')(e.target.value.toUpperCase())} maxLength={3} /></Field>
                     <Field label="Activación (centavos)"><Input type="number" value={f.activationFeeMinor} onChange={(e) => set('activationFeeMinor')(e.target.value)} /></Field>
                     <Field label="Recurrente (centavos)"><Input type="number" value={f.recurringFeeMinor} onChange={(e) => set('recurringFeeMinor')(e.target.value)} /></Field>
@@ -117,7 +118,7 @@ function Installs() {
             <div className="flex flex-wrap justify-end gap-2">
                 <OrgSelect className="w-56" value={orgId} onChange={setOrgId} allowAll />
                 <NativeSelect className="w-48" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Estado">
-                    <option value="">Todos</option>{['REQUESTED', 'PENDING_PAYMENT', 'ACTIVE', 'DISABLED', 'REJECTED'].map((s) => <option key={s}>{s}</option>)}
+                    <option value="">Todos</option>{['REQUESTED', 'PENDING_PAYMENT', 'ACTIVE', 'DISABLED', 'REJECTED'].map((s) => <option key={s} value={s}>{label(s)}</option>)}
                 </NativeSelect>
             </div>
             <QueryState loading={list.loading} error={list.error} onRetry={list.reload}>

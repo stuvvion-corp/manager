@@ -47,6 +47,7 @@ export function CreateOrganizationDialog({ open, onOpenChange, onDone }: { open:
 
   return (
     <FormDialog
+      wide
       open={open} onOpenChange={(o) => { if (!o && done.current.org) { reset(); onDone(); } onOpenChange(o); }}
       title="Nuevo cliente" submitLabel={done.current.org ? 'Reintentar' : 'Crear'}
       canSubmit={slug.trim() !== '' && name.trim() !== '' && ownerOk && selected.every(([, v]) => v !== '')}
@@ -58,7 +59,7 @@ export function CreateOrganizationDialog({ open, onOpenChange, onDone }: { open:
       <Field label="Identificador (slug)"><Input value={slug} onChange={(e) => setSlug(e.target.value)} maxLength={63} disabled={!!done.current.org} /></Field>
 
       <Field label="Productos (opcional)">
-        <div className="grid max-h-64 gap-3 overflow-y-auto pe-1">
+        <div className="grid gap-3 sm:grid-cols-2">
           {apps.loading && <span className="text-sm text-muted-foreground">Cargando aplicaciones…</span>}
           {(apps.data ?? []).filter((a) => a.status === 'ACTIVE').map((a) => {
             const on = plans[a.key] !== undefined;

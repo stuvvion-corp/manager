@@ -21,6 +21,7 @@ import { useSession } from '@/hooks/use-session';
 import { api } from '@/lib/api';
 import { dateTime } from '@/lib/format';
 import type { Approval } from '@/lib/types';
+import { label } from '@/lib/labels';
 
 type Mode = { kind: 'approve' | 'reject'; a: Approval } | { kind: 'request' } | null;
 
@@ -41,7 +42,7 @@ export default function Approvals() {
     const close = (o: boolean) => { if (!o) { setMode(null); setNote(''); } };
 
     const columns = useMemo<ColumnDef<Approval>[]>(() => [
-        { id: 'a', header: 'Acción', cell: ({ row }) => <div><div className="font-medium">{row.original.action}</div><div className="font-mono text-xs text-muted-foreground">{row.original.targetType}:{row.original.targetId}</div></div> },
+        { id: 'a', header: 'Acción', cell: ({ row }) => <div><div className="font-medium">{label(row.original.action)}</div><div className="font-mono text-xs text-muted-foreground">{row.original.targetType}:{row.original.targetId}</div></div> },
         { id: 'r', header: 'Motivo', cell: ({ row }) => <span className="line-clamp-2 max-w-xs text-sm">{row.original.reason}</span>, meta: { className: 'hidden lg:table-cell' } },
         { accessorKey: 'requestedBy', header: 'Solicitante', cell: ({ row }) => <Muted>{row.original.requestedBy}</Muted> },
         { id: 's', header: 'Estado', cell: ({ row }) => <StatusBadge value={row.original.status} /> },
@@ -72,7 +73,7 @@ export default function Approvals() {
             <PageHeader title="Aprobaciones" description="Operaciones sensibles con doble verificación."
                 actions={<>
                     <NativeSelect className="w-44" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Estado">
-                        <option value="">Todas</option>{['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED', 'CANCELED', 'CONSUMED'].map((s) => <option key={s} value={s}>{s}</option>)}
+                        <option value="">Todas</option>{['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED', 'CANCELED', 'CONSUMED'].map((s) => <option key={s} value={s}>{label(s)}</option>)}
                     </NativeSelect>
                     {p.canRequestApproval && <Button onClick={() => setMode({ kind: 'request' })}><Plus />Solicitar</Button>}
                 </>} />
@@ -83,7 +84,7 @@ export default function Approvals() {
 
             <FormDialog open={mode?.kind === 'approve' || mode?.kind === 'reject'} onOpenChange={close}
                 title={mode?.kind === 'approve' ? 'Aprobar solicitud' : 'Rechazar solicitud'}
-                description={mode && mode.kind !== 'request' ? `${mode.a.action} · ${mode.a.targetType}:${mode.a.targetId}` : undefined}
+                description={mode && mode.kind !== 'request' ? `${label(mode.a.action)} · ${mode.a.targetType}:${mode.a.targetId}` : undefined}
                 submitLabel={mode?.kind === 'approve' ? 'Aprobar' : 'Rechazar'} onSubmit={decide}>
                 <Field label="Nota (opcional)"><Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></Field>
             </FormDialog>
@@ -93,7 +94,7 @@ export default function Approvals() {
                 <Field label="Acción">
                     <NativeSelect value={f.action} onChange={(e) => setF((s) => ({ ...s, action: e.target.value, targetType: ACTIONS[e.target.value] ?? '', targetId: '' }))}>
                         <option value="">Selecciona una acción</option>
-                        {Object.keys(ACTIONS).map((a) => <option key={a} value={a}>{a}</option>)}
+                        {Object.keys(ACTIONS).map((a) => <option key={a} value={a}>{label(a)}</option>)}
                     </NativeSelect>
                 </Field>
                 {f.action && (

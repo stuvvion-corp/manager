@@ -34,9 +34,11 @@ export default function ServiceAccounts() {
     // Admin-role scopes plus the ones only apps use (an app such as StuvGraph CMS needs these three, with its Aplicación set).
     const scopeOptions = useMemo(() => [...new Set([...APP_SCOPES, ...(roles.data ?? []).flatMap((r) => r.scopes)])].sort(), [roles.data]);
     const [creating, setCreating] = useState(false);
+    const [editing, setEditing] = useState<Account | null>(null);
     const [f, setF] = useState({ clientId: '', description: '', appKey: '', scopes: [] as string[] });
     const [secret, setSecret] = useState<Secret | null>(null);
     const [target, setTarget] = useState<{ kind: 'rotate' | 'disable' | 'enable'; a: Account } | null>(null);
+    const empty = { clientId: '', description: '', appKey: '', scopes: [] as string[] };
     const toggle = (s: string) => setF((x) => ({ ...x, scopes: x.scopes.includes(s) ? x.scopes.filter((y) => y !== s) : [...x.scopes, s] }));
 
     const columns = useMemo<ColumnDef<Account>[]>(() => [
@@ -49,6 +51,7 @@ export default function ServiceAccounts() {
             id: 'actions', header: '',
             cell: ({ row }: { row: { original: Account } }) => (
                 <Actions>
+                    <Button size="sm" variant="outline" onClick={() => { const a = row.original; setF({ clientId: a.clientId, description: a.description, appKey: a.appKey ?? '', scopes: a.scopes }); setEditing(a); }}>Editar</Button>
                     <Button size="sm" variant="outline" onClick={() => setTarget({ kind: 'rotate', a: row.original })}>Rotar secreto</Button>
                     <Button size="sm" variant="outline" onClick={() => setTarget({ kind: row.original.enabled ? 'disable' : 'enable', a: row.original })}>{row.original.enabled ? 'Deshabilitar' : 'Habilitar'}</Button>
                 </Actions>
@@ -59,21 +62,24 @@ export default function ServiceAccounts() {
     return (
         <>
             <PageHeader title="Cuentas de servicio" description="Identidades de máquina para que las apps hablen con Management."
-                actions={canManageUsers ? <Button onClick={() => setCreating(true)}><Plus />Nueva cuenta</Button> : undefined} />
+                actions={canManageUsers ? <Button onClick={() => { setF(empty); setCreating(true); }}><Plus />Nueva cuenta</Button> : undefined} />
             <QueryState loading={list.loading} error={list.error} onRetry={list.reload}>
                 <DataTable columns={columns} data={list.data ?? []} emptyState="No hay cuentas de servicio" />
             </QueryState>
 
-            <FormDialog open={creating} onOpenChange={setCreating} title="Nueva cuenta de servicio" submitLabel="Crear" canSubmit={f.clientId.trim().length >= 3 && f.scopes.length > 0}
+            <FormDialog wide open={creating || editing !== null} onOpenChange={(o) => { if (!o) { setCreating(false); setEditing(null); } }}
+                title={editing ? `Editar ${editing.clientId}` : 'Nueva cuenta de servicio'} submitLabel={editing ? 'Guardar' : 'Crear'} canSubmit={f.clientId.trim().length >= 3 && f.scopes.length > 0}
                 onSubmit={async () => {
-                    const r = await api.post<Secret>(BASE, { clientId: f.clientId.trim(), description: f.description.trim(), scopes: f.scopes, appKey: f.appKey || null });
-                    setSecret(r); setF({ clientId: '', description: '', appKey: '', scopes: [] }); await list.reload();
+                    const body = { description: f.description.trim(), scopes: f.scopes, appKey: f.appKey || null };
+                    if (editing) await api.put(`${BASE}/${editing.clientId}`, body);
+                    else setSecret(await api.post<Secret>(BASE, { clientId: f.clientId.trim(), ...body }));
+                    setF(empty); await list.reload();
                 }}>
-                <Field label="Identificador (client id)"><Input value={f.clientId} maxLength={63} onChange={(e) => setF({ ...f, clientId: e.target.value })} placeholder="stuvvion-stuvcommerce" /></Field>
+                <Field label="Identificador (client id)"><Input value={f.clientId} maxLength={63} disabled={editing !== null} onChange={(e) => setF({ ...f, clientId: e.target.value })} placeholder="stuvvion-stuvcommerce" /></Field>
                 <Field label="Descripción"><Input value={f.description} maxLength={200} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
                 <Field label="Aplicación (opcional)"><AppSelect value={f.appKey} onChange={(k) => setF({ ...f, appKey: k })} none="Todas" /></Field>
                 <Field label="Permisos">
-                    <div className="grid max-h-56 gap-1 overflow-auto rounded-lg border border-border p-2 sm:grid-cols-2">
+                    <div className="grid gap-2 rounded-lg border border-border p-3 sm:grid-cols-2">
                         {scopeOptions.map((s) => <label key={s} className="flex items-center gap-2 font-mono text-xs"><Checkbox checked={f.scopes.includes(s)} onCheckedChange={() => toggle(s)} />{s}</label>)}
                     </div>
                 </Field>

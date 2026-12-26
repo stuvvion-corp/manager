@@ -28,6 +28,7 @@ import { ago, countBy, isStale, money, settledAt, short, sumByCurrency, top, ts 
 import type { AdminRow, AuditRow, InstallRow, IntegrationRow, PaymentRow, PlanRow, ServiceAccountRow, SettlementRow } from '@/lib/dashboard-types';
 import { currentPeriod, dateTime } from '@/lib/format';
 import type { Application, Approval, Incident, InvoiceReconciliation, Organization, UsageDiscrepancy } from '@/lib/types';
+import { label } from '@/lib/labels';
 
 /** Ajusta aquí si alguna ruta de tu router difiere. */
 const ROUTES = {
@@ -461,7 +462,7 @@ export default function Dashboard() {
                                                     <span className="block truncate">{e.actorType === 'PLATFORM_USER' ? short(e.actorId) : e.actorId}</span>
                                                     <span className="block truncate text-muted-foreground">→ {e.targetType}{e.targetId ? ` · ${short(e.targetId)}` : ''}</span>
                                                 </span>
-                                                <Pill tone={OUTCOME_TONE[e.outcome] ?? 'muted'}>{e.outcome}</Pill>
+                                                <Pill tone={OUTCOME_TONE[e.outcome] ?? 'muted'}>{label(e.outcome)}</Pill>
                                             </div>
                                         ))}
                                     </div>
@@ -531,7 +532,7 @@ export default function Dashboard() {
                                     <ul className="space-y-2">
                                         {runs.slice(0, 5).map((x) => (
                                             <li key={x.id} className="glass-inset flex items-center gap-3 rounded-xl px-3 py-2 text-xs">
-                                                <span className="font-medium">{x.provider}</span>
+                                                <span className="font-medium">{label(x.provider)}</span>
                                                 <span className="text-muted-foreground tabular-nums">{x.matchedCount}/{x.linesCount}</span>
                                                 <span className="ml-auto text-muted-foreground">{ago(x.uploadedAt)}</span>
                                                 <Pill tone={x.clean ? 'ok' : 'warn'}>{x.clean ? 'Limpia' : `${x.findings.length} hallazgos`}</Pill>

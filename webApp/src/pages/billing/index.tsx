@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { ClientsBilling } from '@/components/billing/clients-billing';
 import { RunDialog, VoidDialog } from '@/components/billing/billing-dialogs';
 import { TaxDocuments } from '@/components/billing/tax-documents';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
@@ -45,6 +46,7 @@ export default function Billing() {
     const [run, setRun] = useState<RunResult | null>(null);
     const tax = useApi<{ invoiceId: string }[]>(orgId ? `api/v1/organizations/${orgId}/tax-documents` : null);
     const [taxVersion, setTaxVersion] = useState(0);
+    const [runs, setRuns] = useState(0);
     const withTax = useMemo(() => new Set((tax.data ?? []).map((d) => d.invoiceId)), [tax.data]);
     const reloadAll = async () => { setTaxVersion((v) => v + 1); await Promise.all([list.reload(), tax.reload()]); };
     const emitSri = async () => {
@@ -94,15 +96,15 @@ export default function Billing() {
     return (
         <>
             <PageHeader
-                title="Facturación" description="Facturas por cliente y conciliación."
+                title="Facturación" description="Estado de facturación de todos los clientes. Elige uno para gestionar sus facturas."
                 actions={<>
-                    <OrgSelect value={orgId} onChange={setOrgId} className="w-64" />
+                    <OrgSelect value={orgId} onChange={setOrgId} allowAll className="w-64" />
                     {canBilling && <Button onClick={() => setDialog({ kind: 'run', invoice: null })}><Play />Ejecutar facturación</Button>}
                 </>}
             />
             {run && <Alert>Período {run.period}: {run.created} creadas · {run.skippedExisting} ya existentes · {run.skippedEmpty} sin consumo.</Alert>}
 
-            {!orgId ? <p className="py-8 text-center text-sm text-muted-foreground">Selecciona un cliente para ver sus facturas.</p> : (
+            {!orgId ? <ClientsBilling key={runs} onSelect={setOrgId} /> : (
                 <QueryState loading={list.loading} error={list.error} onRetry={list.reload}>
                     <DataTable columns={columns} data={list.items} emptyState="El cliente no tiene facturas" />
                     <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onClick={list.loadMore} />
@@ -121,7 +123,7 @@ export default function Billing() {
                 </CardContent>
             </Card>
 
-            <RunDialog orgId={orgId} open={dialog?.kind === 'run'} onOpenChange={(o) => !o && close()} onResult={(r) => { setRun(r); void list.reload(); void recon.reload(); }} />
+            <RunDialog orgId={orgId} open={dialog?.kind === 'run'} onOpenChange={(o) => !o && close()} onResult={(r) => { setRun(r); setRuns((n) => n + 1); void list.reload(); void recon.reload(); }} />
             <VoidDialog invoice={inv} open={dialog?.kind === 'void'} onOpenChange={(o) => !o && close()} onDone={() => void reloadAll()} />
             <ConfirmDialog open={dialog?.kind === 'issue'} onOpenChange={(o) => !o && close()} title="Emitir factura" confirmLabel="Emitir"
                 description={`Se emitirá la factura de ${inv?.period}. Dejará de ser un borrador.`} onConfirm={() => transition('issue')} />
