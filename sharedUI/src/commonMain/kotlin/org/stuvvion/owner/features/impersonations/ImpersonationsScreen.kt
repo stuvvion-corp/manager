@@ -1,5 +1,7 @@
 package org.stuvvion.manager.features.impersonations
 
+import org.stuvvion.manager.ui.wideDialog
+import org.stuvvion.manager.ui.WideDialogProperties
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Column
@@ -73,7 +75,7 @@ fun ImpersonationsScreen(container: AppContainer, perms: Perms) {
             { container.ops.endImpersonation(s.id).errorOrNull().also { if (it == null) list.reload() } })
     }
     grant?.let { g ->
-        AlertDialog(
+        AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
             onDismissRequest = { grant = null },
             title = { Text("Token de acceso") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
