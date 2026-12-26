@@ -16,6 +16,7 @@ import { api } from '@/lib/api';
 import { dateTime } from '@/lib/format';
 import type { IncidentDetail } from '@/lib/types';
 import { INCIDENT_STATUSES } from './index';
+import { label } from '@/lib/labels';
 
 type Dlg = 'assign' | 'transition' | 'comment' | null;
 
@@ -53,7 +54,7 @@ export default function IncidentShow() {
                                 {d.data!.events.map((e) => (
                                     <li key={e.id} className="relative">
                                         <span className="absolute -start-[1.6rem] top-1.5 size-2.5 rounded-full bg-primary" />
-                                        <p className="text-sm font-medium">{e.type}{e.fromStatus && e.toStatus ? ` · ${e.fromStatus} → ${e.toStatus}` : ''}</p>
+                                        <p className="text-sm font-medium">{label(e.type)}{e.fromStatus && e.toStatus ? ` · ${label(e.fromStatus)} → ${label(e.toStatus)}` : ''}</p>
                                         {e.body && <p className="text-sm text-muted-foreground">{e.body}</p>}
                                         <p className="text-xs text-muted-foreground">{e.author} · {dateTime(e.createdAt)}</p>
                                     </li>
@@ -70,7 +71,7 @@ export default function IncidentShow() {
             </FormDialog>
             <FormDialog open={dlg === 'transition'} onOpenChange={(o) => !o && setDlg(null)} title="Cambiar estado" submitLabel="Aplicar" canSubmit={!!v.status && v.status !== inc?.status}
                 onSubmit={run(() => api.post(`${base}/transition`, { status: v.status, note: v.note || null, expectedVersion: inc!.version }))}>
-                <Field label="Nuevo estado"><NativeSelect value={v.status} onChange={(e) => setV({ ...v, status: e.target.value })}>{INCIDENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</NativeSelect></Field>
+                <Field label="Nuevo estado"><NativeSelect value={v.status} onChange={(e) => setV({ ...v, status: e.target.value })}>{INCIDENT_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</NativeSelect></Field>
                 <Field label="Nota (opcional)"><Textarea value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} /></Field>
             </FormDialog>
             <FormDialog open={dlg === 'comment'} onOpenChange={(o) => !o && setDlg(null)} title="Comentar" submitLabel="Publicar" canSubmit={!!v.body.trim()}

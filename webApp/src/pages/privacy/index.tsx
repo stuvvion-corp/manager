@@ -16,6 +16,7 @@ import { useApi } from '@/hooks/use-api';
 import { usePermissions } from '@/hooks/use-permissions';
 import { api } from '@/lib/api';
 import { dateTime } from '@/lib/format';
+import { label } from '@/lib/labels';
 
 type Req = { id: string; type: string; status: string; subjectContact: string; description: string; dueAt: string; overdue: boolean; resolution: string | null };
 type Breach = { id: string; title: string; severity: string; status: string; detectedAt: string; authorityNotificationDueAt: string; authorityDeadlineMissed: boolean };
@@ -40,21 +41,21 @@ export default function Privacy() {
     const close = (o: boolean) => { if (!o) setDlg(null); };
 
     const reqCols = useMemo<ColumnDef<Req>[]>(() => [
-        { id: 'who', header: 'Solicitante', cell: ({ row }) => <NameCell title={row.original.subjectContact} subtitle={row.original.type} /> },
-        { id: 'st', header: 'Estado', cell: ({ row }) => <Badge variant="outline">{row.original.status}</Badge> },
+        { id: 'who', header: 'Solicitante', cell: ({ row }) => <NameCell title={row.original.subjectContact} subtitle={label(row.original.type)} /> },
+        { id: 'st', header: 'Estado', cell: ({ row }) => <Badge variant="outline">{label(row.original.status)}</Badge> },
         { id: 'due', header: 'Vence', cell: ({ row }) => <span className={row.original.overdue ? 'text-destructive' : 'text-muted-foreground'}>{dateTime(row.original.dueAt)}</span> },
         { id: 'a', header: '', cell: ({ row }) => row.original.status === 'COMPLETED' || row.original.status === 'REJECTED' ? null : <Button size="sm" variant="outline" onClick={() => open({ t: 'move', r: row.original }, { status: 'IN_PROGRESS', resolution: '' })}>Actualizar</Button> },
     ], []);
     const brCols = useMemo<ColumnDef<Breach>[]>(() => [
         { id: 't', header: 'Brecha', cell: ({ row }) => <NameCell title={row.original.title} subtitle={dateTime(row.original.detectedAt)} /> },
-        { id: 's', header: 'Severidad', cell: ({ row }) => <Badge variant="outline">{row.original.severity}</Badge> },
-        { id: 'st', header: 'Estado', cell: ({ row }) => <Badge variant="outline">{row.original.status}</Badge> },
+        { id: 's', header: 'Severidad', cell: ({ row }) => <Badge variant="outline">{label(row.original.severity)}</Badge> },
+        { id: 'st', header: 'Estado', cell: ({ row }) => <Badge variant="outline">{label(row.original.status)}</Badge> },
         { id: 'd', header: 'Aviso a la autoridad', cell: ({ row }) => <span className={row.original.authorityDeadlineMissed ? 'text-destructive' : 'text-muted-foreground'}>{dateTime(row.original.authorityNotificationDueAt)}</span> },
         { id: 'a', header: '', cell: ({ row }) => row.original.status === 'CLOSED' ? null : <Button size="sm" variant="outline" onClick={() => open({ t: 'bmove', b: row.original }, { status: row.original.status })}>Actualizar</Button> },
     ], []);
     const actCols = useMemo<ColumnDef<Activity>[]>(() => [
         { id: 'n', header: 'Actividad', cell: ({ row }) => <NameCell title={row.original.name} subtitle={row.original.purpose} /> },
-        { id: 'b', header: 'Base legal', cell: ({ row }) => <Badge variant="outline">{row.original.legalBasis}</Badge> },
+        { id: 'b', header: 'Base legal', cell: ({ row }) => <Badge variant="outline">{label(row.original.legalBasis)}</Badge> },
         { id: 'r', header: 'Retención', cell: ({ row }) => <Muted>{row.original.retentionPeriod}</Muted> },
         { id: 'o', header: 'Responsable', cell: ({ row }) => <Muted>{row.original.owner}</Muted> },
     ], []);
@@ -78,21 +79,21 @@ export default function Privacy() {
 
             <FormDialog open={dlg === 'req'} onOpenChange={close} title="Nueva solicitud de titular" submitLabel="Registrar" canSubmit={(f.subjectContact ?? '').length >= 3 && !!f.description?.trim()}
                 onSubmit={async () => { await api.post(`${BASE}/subject-requests`, { type: f.type || 'ACCESS', subjectContact: f.subjectContact, description: f.description }); await reqs.reload(); }}>
-                <Field label="Tipo"><NativeSelect value={f.type || 'ACCESS'} onChange={set('type')}>{REQ_TYPES.map((x) => <option key={x} value={x}>{x}</option>)}</NativeSelect></Field>
+                <Field label="Tipo"><NativeSelect value={f.type || 'ACCESS'} onChange={set('type')}>{REQ_TYPES.map((x) => <option key={x} value={x}>{label(x)}</option>)}</NativeSelect></Field>
                 <Field label="Contacto del titular"><Input value={f.subjectContact ?? ''} maxLength={254} onChange={set('subjectContact')} /></Field>
                 <Field label="Descripción"><Textarea value={f.description ?? ''} maxLength={2000} onChange={set('description')} /></Field>
             </FormDialog>
 
             <FormDialog open={move?.t === 'move'} onOpenChange={close} title="Actualizar solicitud" submitLabel="Guardar" canSubmit
                 onSubmit={async () => { await api.post(`${BASE}/subject-requests/${(move as { r: Req }).r.id}/transition`, { status: f.status, resolution: f.resolution || null }); await reqs.reload(); }}>
-                <Field label="Estado"><NativeSelect value={f.status ?? ''} onChange={set('status')}>{['IN_PROGRESS', 'COMPLETED', 'REJECTED'].map((x) => <option key={x} value={x}>{x}</option>)}</NativeSelect></Field>
+                <Field label="Estado"><NativeSelect value={f.status ?? ''} onChange={set('status')}>{['IN_PROGRESS', 'COMPLETED', 'REJECTED'].map((x) => <option key={x} value={x}>{label(x)}</option>)}</NativeSelect></Field>
                 <Field label="Resolución"><Textarea value={f.resolution ?? ''} maxLength={2000} onChange={set('resolution')} /></Field>
             </FormDialog>
 
             <FormDialog open={dlg === 'breach'} onOpenChange={close} title="Registrar brecha" submitLabel="Registrar" canSubmit={!!f.title?.trim() && !!f.description?.trim()}
                 onSubmit={async () => { await api.post(`${BASE}/breaches`, { title: f.title, description: f.description, severity: f.severity || 'MEDIUM', dataCategories: list(f.categories ?? ''), affectedSubjectsEstimate: f.estimate ? Number(f.estimate) : null }); await breaches.reload(); }}>
                 <Field label="Título"><Input value={f.title ?? ''} maxLength={200} onChange={set('title')} /></Field>
-                <Field label="Severidad"><NativeSelect value={f.severity || 'MEDIUM'} onChange={set('severity')}>{SEVERITIES.map((x) => <option key={x} value={x}>{x}</option>)}</NativeSelect></Field>
+                <Field label="Severidad"><NativeSelect value={f.severity || 'MEDIUM'} onChange={set('severity')}>{SEVERITIES.map((x) => <option key={x} value={x}>{label(x)}</option>)}</NativeSelect></Field>
                 <Field label="Descripción"><Textarea value={f.description ?? ''} maxLength={4000} onChange={set('description')} /></Field>
                 <Field label="Categorías de datos (separadas por coma)"><Input value={f.categories ?? ''} onChange={set('categories')} /></Field>
                 <Field label="Titulares afectados (estimado)"><Input type="number" min={0} value={f.estimate ?? ''} onChange={set('estimate')} /></Field>
@@ -100,7 +101,7 @@ export default function Privacy() {
 
             <FormDialog open={move?.t === 'bmove'} onOpenChange={close} title="Actualizar brecha" submitLabel="Guardar" canSubmit
                 onSubmit={async () => { await api.patch(`${BASE}/breaches/${(move as { b: Breach }).b.id}`, { status: f.status, containment: f.containment || null, rootCause: f.rootCause || null, authorityNotified: f.authority === 'yes', subjectsNotified: f.subjects === 'yes' }); await breaches.reload(); }}>
-                <Field label="Estado"><NativeSelect value={f.status ?? ''} onChange={set('status')}>{['DETECTED', 'CONTAINED', 'NOTIFIED', 'CLOSED'].map((x) => <option key={x} value={x}>{x}</option>)}</NativeSelect></Field>
+                <Field label="Estado"><NativeSelect value={f.status ?? ''} onChange={set('status')}>{['DETECTED', 'CONTAINED', 'NOTIFIED', 'CLOSED'].map((x) => <option key={x} value={x}>{label(x)}</option>)}</NativeSelect></Field>
                 <Field label="Contención"><Textarea value={f.containment ?? ''} onChange={set('containment')} /></Field>
                 <Field label="Causa raíz"><Textarea value={f.rootCause ?? ''} onChange={set('rootCause')} /></Field>
                 <Field label="Autoridad notificada"><NativeSelect value={f.authority || 'no'} onChange={set('authority')}><option value="no">No</option><option value="yes">Sí</option></NativeSelect></Field>
@@ -111,7 +112,7 @@ export default function Privacy() {
                 onSubmit={async () => { await api.post(`${BASE}/processing-activities`, { name: f.name, purpose: f.purpose, legalBasis: f.basis || 'CONTRACT', dataCategories: list(f.categories), dataSubjects: list(f.subjects), retentionPeriod: f.retention, owner: f.owner, active: true }); await acts.reload(); }}>
                 <Field label="Nombre"><Input value={f.name ?? ''} maxLength={150} onChange={set('name')} /></Field>
                 <Field label="Finalidad"><Input value={f.purpose ?? ''} maxLength={500} onChange={set('purpose')} /></Field>
-                <Field label="Base legal"><NativeSelect value={f.basis || 'CONTRACT'} onChange={set('basis')}>{BASES.map((x) => <option key={x} value={x}>{x}</option>)}</NativeSelect></Field>
+                <Field label="Base legal"><NativeSelect value={f.basis || 'CONTRACT'} onChange={set('basis')}>{BASES.map((x) => <option key={x} value={x}>{label(x)}</option>)}</NativeSelect></Field>
                 <Field label="Categorías de datos (coma)"><Input value={f.categories ?? ''} onChange={set('categories')} /></Field>
                 <Field label="Titulares (coma)"><Input value={f.subjects ?? ''} onChange={set('subjects')} /></Field>
                 <Field label="Retención"><Input value={f.retention ?? ''} maxLength={200} onChange={set('retention')} /></Field>

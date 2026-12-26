@@ -7,11 +7,11 @@ import { t } from '@/i18n';
 
 type Props = {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string;
-  submitLabel: string; canSubmit?: boolean; onSubmit: () => Promise<unknown>; children: ReactNode;
+  submitLabel: string; canSubmit?: boolean; wide?: boolean; onSubmit: () => Promise<unknown>; children: ReactNode;
 };
 
 /** Diálogo con formulario: errores del backend visibles y envío único. */
-export function FormDialog({ open, onOpenChange, title, description, submitLabel, canSubmit = true, onSubmit, children }: Props) {
+export function FormDialog({ open, onOpenChange, title, description, submitLabel, canSubmit = true, wide, onSubmit, children }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,8 +26,8 @@ export function FormDialog({ open, onOpenChange, title, description, submitLabel
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!busy) { setError(null); onOpenChange(o); } }}>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+      <DialogContent className={wide ? 'sm:max-w-3xl' : undefined}>
+        <form onSubmit={submit} className="grid min-w-0 gap-4">
           <DialogHeader><DialogTitle>{title}</DialogTitle>{description && <DialogDescription>{description}</DialogDescription>}</DialogHeader>
           {children}
           {error && <Alert variant="destructive">{error}</Alert>}

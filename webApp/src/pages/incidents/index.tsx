@@ -19,6 +19,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { api } from '@/lib/api';
 import { dateTime } from '@/lib/format';
 import type { Incident } from '@/lib/types';
+import { label } from '@/lib/labels';
 
 export const INCIDENT_STATUSES = ['OPEN', 'ACK', 'INVESTIGATING', 'MITIGATED', 'RESOLVED', 'CLOSED'];
 
@@ -43,7 +44,7 @@ export default function Incidents() {
             <PageHeader title="Incidentes" description="Alertas y eventos operativos. SEV1/SEV2 envían notificación push."
                 actions={<>
                     <NativeSelect className="w-44" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Estado">
-                        <option value="">Todos</option>{INCIDENT_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                        <option value="">Todos</option>{INCIDENT_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
                     </NativeSelect>
                     {canWrite && <Button onClick={() => setOpen(true)}><Plus />Nuevo incidente</Button>}
                 </>} />
@@ -56,7 +57,7 @@ export default function Incidents() {
                 <Field label="Título"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={200} /></Field>
                 <Field label="Descripción"><Textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label="Severidad"><NativeSelect value={f.severity} onChange={(e) => setF({ ...f, severity: e.target.value })}>{['SEV1', 'SEV2', 'SEV3', 'SEV4'].map((s) => <option key={s}>{s}</option>)}</NativeSelect></Field>
+                    <Field label="Severidad"><NativeSelect value={f.severity} onChange={(e) => setF({ ...f, severity: e.target.value })}>{['SEV1', 'SEV2', 'SEV3', 'SEV4'].map((s) => <option key={s} value={s}>{label(s)}</option>)}</NativeSelect></Field>
                     <Field label="Aplicación (opcional)"><AppSelect value={f.appKey} onChange={(k) => setF({ ...f, appKey: k })} none="Ninguna" /></Field>
                 </div>
             </FormDialog>

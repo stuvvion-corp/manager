@@ -7,13 +7,14 @@ import { NativeSelect as Select } from '@/components/shared/native-select';
 import { useApi } from '@/hooks/use-api';
 import { api } from '@/lib/api';
 import type { EntitlementDefinition, Grant, PlanVersion } from '@/lib/types';
+import { label } from '@/lib/labels';
 
 type Row = { key: string; intValue: string; boolValue: boolean };
 type Props = { open: boolean; onOpenChange: (o: boolean) => void; planId: string; editing?: PlanVersion | null; onDone: () => void };
 
 // Valores definidos por el backend (ChargeType / BillingPeriod). Un cargo único no lleva período.
-const CHARGE_TYPES = [['RECURRING', 'Recurrente'], ['ONE_TIME', 'Pago único'], ['USAGE', 'Por uso']] as const;
-const PERIODS = [['MONTH', 'Mensual'], ['YEAR', 'Anual']] as const;
+const CHARGE_TYPES = ['RECURRING', 'ONE_TIME', 'USAGE'];
+const PERIODS = ['MONTH', 'YEAR'];
 
 const isBool = (defs: EntitlementDefinition[] | null, key: string) => (defs?.find((d) => d.key === key)?.type ?? '').toUpperCase().includes('BOOL');
 
@@ -51,6 +52,7 @@ export function VersionDialog({ open, onOpenChange, planId, editing, onDone }: P
 
   return (
     <FormDialog
+      wide
       open={open} onOpenChange={onOpenChange} title={editing ? `Editar versión ${editing.number}` : 'Nueva versión (borrador)'}
       submitLabel={editing ? 'Guardar' : 'Crear borrador'} canSubmit={amountOk && currency.trim().length === 3 && !!chargeType} onSubmit={submit}
     >
@@ -59,13 +61,13 @@ export function VersionDialog({ open, onOpenChange, planId, editing, onDone }: P
         <Field label="Importe (unidades menores)"><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
         <Field label="Tipo de cargo">
           <Select value={chargeType} onChange={(e) => setChargeType(e.target.value)}>
-            {CHARGE_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            {CHARGE_TYPES.map((v) => <option key={v} value={v}>{label(v)}</option>)}
           </Select>
         </Field>
         {chargeType !== 'ONE_TIME' && (
           <Field label="Período">
             <Select value={period} onChange={(e) => setPeriod(e.target.value)}>
-              {PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {PERIODS.map((v) => <option key={v} value={v}>{label(v)}</option>)}
             </Select>
           </Field>
         )}
@@ -74,9 +76,10 @@ export function VersionDialog({ open, onOpenChange, planId, editing, onDone }: P
       <div className="grid gap-2">
         <div className="flex items-center justify-between"><span className="text-sm font-medium">Límites y capacidades</span>
           <Button type="button" size="sm" variant="outline" onClick={() => setRows((r) => [...r, { key: '', intValue: '', boolValue: false }])}><Plus />Añadir</Button></div>
+        <div className="grid max-h-[40dvh] gap-2 overflow-y-auto pe-1 sm:grid-cols-2">
         {rows.map((r, i) => (
-          <div key={i} className="flex items-center gap-2">
-            <Select value={r.key} onChange={(e) => update(i, { key: e.target.value })} className="flex-1">
+          <div key={i} className="flex min-w-0 items-center gap-2">
+            <Select value={r.key} onChange={(e) => update(i, { key: e.target.value })} className="min-w-0 flex-1">
               <option value="">Capacidad…</option>{defs.data?.map((d) => <option key={d.key} value={d.key}>{d.key}</option>)}
             </Select>
             {isBool(defs.data, r.key)
@@ -85,6 +88,7 @@ export function VersionDialog({ open, onOpenChange, planId, editing, onDone }: P
             <Button type="button" variant="ghost" size="icon" onClick={() => setRows((x) => x.filter((_, j) => j !== i))} aria-label="Quitar"><Trash2 /></Button>
           </div>
         ))}
+        </div>
       </div>
     </FormDialog>
   );

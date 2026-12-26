@@ -96,3 +96,12 @@ export interface TaxDocumentAdmin {
     invoiceId: string; organizationId: string; status: TaxDocumentStatus; externalId?: string | null; accessKey?: string | null;
     attempts: number; nextAttemptAt: string; lastError?: string | null; createdAt: string; updatedAt: string;
 }
+
+/** Reportes de plataforma (Management `/platform/metrics`). */
+export type ClientContact = { organizationId: string; name: string; slug: string; status: string; contactName: string | null; contactEmail: string | null };
+export type ClientUsage = { organizationId: string; organizationName: string; appKey: string; metric: string; quantity: number };
+export type ClientBilling = {
+    client: ClientContact; invoiceId: string | null; appKey: string | null; invoiceStatus: string | null;
+    currency: string | null; totalMinor: number | null; taxStatus: string | null;
+};
+export type PaymentContext = { paymentId: string; client: ClientContact; appKey: string | null };

@@ -6,10 +6,11 @@ import { Muted, NameCell } from '@/components/table/cells';
 import { DataTable } from '@/components/table/datatable';
 import { useApi } from '@/hooks/use-api';
 import type { Application } from '@/lib/types';
+import { label } from '@/lib/labels';
 
 const columns: ColumnDef<Application>[] = [
     { accessorKey: 'name', header: 'Aplicación', cell: ({ row }) => <NameCell title={row.original.name} subtitle={row.original.key} /> },
-    { accessorKey: 'kind', header: 'Tipo', cell: ({ row }) => <Muted>{row.original.kind}</Muted> },
+    { accessorKey: 'kind', header: 'Tipo', cell: ({ row }) => <Muted>{label(row.original.kind)}</Muted> },
     { id: 'status', header: 'Estado', cell: ({ row }) => <StatusBadge value={row.original.status} /> },
 ];
 

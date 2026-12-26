@@ -56,7 +56,7 @@ export function MembersDialog({ org, canWrite, onOpenChange }: { org: Organizati
           {(list.data ?? []).length === 0
             ? <p className="text-sm text-muted-foreground">Este cliente aún no tiene cuentas.</p>
             : (
-              <ul className="grid max-h-48 gap-2 overflow-y-auto">
+              <ul className="grid max-h-[50dvh] gap-2 overflow-y-auto">
                 {(list.data ?? []).map((m) => (
                   <li key={m.id} className="flex items-center justify-between gap-2 text-sm">
                     <span className="min-w-0 truncate">{m.displayName} · <span className="text-muted-foreground">{m.email}</span></span>

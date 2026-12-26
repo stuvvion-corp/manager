@@ -8,6 +8,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { api, errorMessage } from '@/lib/api';
 import { money } from '@/lib/format';
 import type { Application, Approval, EntitlementDefinition, Payment } from '@/lib/types';
+import { label } from '@/lib/labels';
 
 export type AdminUser = { id: string; email: string; displayName: string; roles: string[]; enabled: boolean; twoFactorEnabled: boolean; lastLoginAt: string | null; createdAt: string };
 
@@ -62,7 +63,7 @@ export function PaymentSelect({ value, onChange }: { value: string; onChange: (i
   return (
     <Select value={value} onChange={(e) => onChange(e.target.value)} disabled={pays.loading} aria-label="Pago">
       <option value="">{pays.loading ? 'Cargando…' : 'Selecciona un pago'}</option>
-      {pays.items.map((p) => <option key={p.id} value={p.id}>{money(p.amountMinor, p.currency)} · {p.status} · {p.id.slice(0, 8)}</option>)}
+      {pays.items.map((p) => <option key={p.id} value={p.id}>{money(p.amountMinor, p.currency)} · {label(p.status)} · {p.id.slice(0, 8)}</option>)}
     </Select>
   );
 }

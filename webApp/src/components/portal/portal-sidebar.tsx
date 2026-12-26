@@ -1,11 +1,11 @@
 import { CreditCard, LayoutDashboard, Layers, Receipt, UserRound, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import AppLogo from '@/components/app-logo';
+import { TeamSwitcher } from '@/components/team-switcher';
 import { NavMain } from '@/components/nav-main';
 import { UserMenu } from '@/components/nav-user';
 import { RoleBadge } from '@/components/portal/role-badge';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { t } from '@/i18n';
 import { isOwner, type TenantProfile } from '@/lib/portal';
 
@@ -14,11 +14,7 @@ export function PortalSidebar({ profile }: { profile: TenantProfile | null }) {
     return (
         <Sidebar collapsible="icon" variant="sidebar">
             <SidebarHeader>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild><Link to="/portal"><AppLogo /></Link></SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
+                <TeamSwitcher name={profile?.organizationName || 'STUVVION'} home="/portal" />
             </SidebarHeader>
             <SidebarContent>
                 <NavMain label={t('navGeneral')} items={[{ title: t('portalHome'), to: '/portal', icon: LayoutDashboard, exact: true }]} />
